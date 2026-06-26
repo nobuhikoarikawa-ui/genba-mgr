@@ -1,0 +1,2061 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>現場管理</title>
+
+<!-- PWA -->
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="現場管理">
+<meta name="application-name" content="現場管理">
+<meta name="theme-color" content="#0f2744">
+<meta name="description" content="現場ごとの収支・資金繰り・業者管理アプリ">
+
+<!-- アイコン（SVGインライン） -->
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='36' fill='%230f2744'/%3E%3Ctext x='96' y='128' font-size='110' text-anchor='middle' fill='%23e8a020'%3E🏗%3C/text%3E%3C/svg%3E">
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='36' fill='%230f2744'/%3E%3Ctext x='96' y='128' font-size='110' text-anchor='middle' fill='%23e8a020'%3E🏗%3C/text%3E%3C/svg%3E">
+
+<!-- manifest インライン -->
+<script>
+const _manifest = {
+  name: '現場管理システム',
+  short_name: '現場管理',
+  description: '現場ごとの収支・資金繰り・業者管理',
+  start_url: './',
+  display: 'standalone',
+  background_color: '#0f2744',
+  theme_color: '#0f2744',
+  orientation: 'portrait-primary',
+  icons: [
+    { src: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='36' fill='%230f2744'/%3E%3Ctext x='96' y='128' font-size='110' text-anchor='middle' fill='%23e8a020'%3E%F0%9F%8F%97%3C/text%3E%3C/svg%3E",
+      sizes: '192x192', type: 'image/svg+xml', purpose: 'any maskable' }
+  ]
+};
+const _blob = new Blob([JSON.stringify(_manifest)], {type:'application/manifest+json'});
+const _mlink = document.createElement('link');
+_mlink.rel = 'manifest'; _mlink.href = URL.createObjectURL(_blob);
+document.currentScript.after(_mlink);
+</script>
+
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=Bebas+Neue&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+:root {
+  --navy: #0f2744;
+  --navy-mid: #1a3a5c;
+  --blue: #1d6fa4;
+  --blue-light: #2d8ecf;
+  --accent: #e8a020;
+  --bg: #eef2f7;
+  --surface: #ffffff;
+  --row-alt: #f7fafd;
+  --border: #ccd9e8;
+  --text: #1a2840;
+  --text-sub: #5a7089;
+  --green: #1e7a4a;
+  --green-bg: #eaf5ef;
+  --red: #c0392b;
+  --red-bg: #fdecea;
+  --shadow: 0 4px 24px rgba(15,39,68,0.10);
+  --tab-h: 52px;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'Noto Sans JP', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+
+/* ===== NAV ===== */
+.app-nav {
+  background: var(--navy);
+  padding: 0 20px;
+  display: flex;
+  align-items: center;
+  gap: 0;
+  position: sticky; top: 0; z-index: 100;
+  box-shadow: 0 2px 12px rgba(0,0,0,0.25);
+}
+.app-title {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 1.3rem;
+  color: var(--accent);
+  letter-spacing: 0.15em;
+  padding-right: 24px;
+  border-right: 1px solid rgba(255,255,255,0.12);
+  margin-right: 8px;
+  white-space: nowrap;
+}
+.nav-tab {
+  height: var(--tab-h);
+  padding: 0 14px;
+  border: none;
+  background: transparent;
+  color: rgba(255,255,255,0.55);
+  font-family: 'Noto Sans JP', sans-serif;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+  letter-spacing: 0.06em;
+  border-bottom: 3px solid transparent;
+  transition: all 0.15s;
+  white-space: nowrap;
+}
+.nav-tab:hover { color: rgba(255,255,255,0.85); }
+.nav-tab.active { color: #fff; border-bottom-color: var(--accent); }
+
+/* ===== PAGES ===== */
+.page { display: none; padding: 24px 16px 60px; }
+.page.active { display: block; }
+
+/* ===== COMMON ===== */
+.card {
+  background: var(--surface);
+  border-radius: 12px;
+  box-shadow: var(--shadow);
+  overflow: hidden;
+  max-width: 1100px;
+  margin: 0 auto 20px;
+}
+.card-header {
+  background: var(--navy);
+  padding: 13px 20px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.card-header span { color: #fff; font-size: 0.85rem; font-weight: 700; letter-spacing: 0.08em; }
+.card-header .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); flex-shrink:0; }
+.card-header .badge {
+  margin-left: auto;
+  background: var(--accent);
+  color: var(--navy);
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 20px;
+}
+
+.page-heading {
+  max-width: 1100px;
+  margin: 0 auto 18px;
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+}
+.page-heading h2 {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 1.8rem;
+  color: var(--navy);
+  letter-spacing: 0.12em;
+}
+.page-heading p { font-size: 0.75rem; color: var(--text-sub); }
+
+/* ===== INFO GRID ===== */
+.info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0; }
+.info-item { display: flex; align-items: center; border-bottom: 1px solid var(--border); border-right: 1px solid var(--border); }
+.info-item:nth-child(2n) { border-right: none; }
+.info-item.full { grid-column: 1/-1; border-right: none; }
+.info-label { background: var(--navy-mid); color: #fff; font-size: 0.75rem; font-weight: 700; padding: 10px 14px; min-width: 130px; letter-spacing: 0.05em; white-space: nowrap; }
+.info-input { flex: 1; border: none; outline: none; padding: 10px 14px; font-family: 'Noto Sans JP', sans-serif; font-size: 0.88rem; color: var(--text); background: transparent; width: 100%; }
+.info-input:focus { background: #eef5fb; }
+.info-input.num { text-align: right; font-weight: 700; }
+.info-readonly { flex: 1; padding: 10px 14px; font-size: 0.88rem; font-weight: 700; color: var(--blue); background: #eef5fb; }
+
+/* ===== TABLE ===== */
+.table-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+thead tr { background: var(--navy); color: #fff; }
+thead th { padding: 10px 8px; font-weight: 700; letter-spacing: 0.04em; white-space: nowrap; border-right: 1px solid rgba(255,255,255,0.12); text-align: center; }
+thead th:last-child { border-right: none; }
+tbody tr { border-bottom: 1px solid var(--border); transition: background 0.12s; }
+tbody tr:nth-child(even) { background: var(--row-alt); }
+tbody tr:hover { background: #ddeeff44; }
+tbody td { padding: 6px 7px; border-right: 1px solid var(--border); vertical-align: middle; }
+tbody td:last-child { border-right: none; }
+.td-no { text-align: center; color: var(--text-sub); font-size: 0.75rem; min-width: 34px; }
+input.cell { width: 100%; border: 1px solid transparent; border-radius: 4px; padding: 5px 6px; font-family: 'Noto Sans JP', sans-serif; font-size: 0.82rem; background: transparent; outline: none; transition: border-color 0.15s, background 0.15s; }
+input.cell:focus { border-color: var(--blue-light); background: #fff; box-shadow: 0 0 0 2px rgba(45,142,207,0.15); }
+input.cell.num { text-align: right; }
+input.cell.date { text-align: center; min-width: 90px; }
+.date-wrap { display: flex; align-items: center; gap: 2px; }
+.date-wrap input.cell.date { flex: 1; min-width: 86px; }
+.btn-clear-date {
+  width: 20px; height: 20px; flex-shrink: 0;
+  border: none; border-radius: 5px; background: #fdecea; color: var(--red);
+  font-size: 0.65rem; cursor: pointer; display: flex; align-items: center; justify-content: center;
+  transition: all 0.15s; opacity: 0.6;
+}
+.btn-clear-date:hover { background: var(--red); color: #fff; opacity: 1; }
+select.cell { width: 100%; border: 1px solid transparent; border-radius: 4px; padding: 5px 6px; font-family: 'Noto Sans JP', sans-serif; font-size: 0.82rem; background: transparent; outline: none; }
+select.cell:focus { border-color: var(--blue-light); background: #fff; }
+
+/* ===== BTN ===== */
+.btn-row { display: flex; gap: 4px; justify-content: center; }
+.btn-icon { width: 26px; height: 26px; border: none; border-radius: 5px; cursor: pointer; font-size: 0.9rem; display: flex; align-items: center; justify-content: center; transition: all 0.15s; flex-shrink: 0; }
+.btn-add-r { background: #e8f4fd; color: var(--blue); }
+.btn-add-r:hover { background: var(--blue); color: #fff; }
+.btn-del { background: var(--red-bg); color: var(--red); }
+.btn-del:hover { background: var(--red); color: #fff; }
+.btn-up, .btn-dn { background: #f0f0f0; color: #555; }
+.btn-up:hover, .btn-dn:hover { background: #888; color: #fff; }
+.action-bar { display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-top: 1px solid var(--border); background: #f7fafd; }
+.btn-add { display: flex; align-items: center; gap: 6px; background: var(--blue); color: #fff; border: none; border-radius: 7px; padding: 8px 16px; font-family: 'Noto Sans JP', sans-serif; font-size: 0.82rem; font-weight: 700; cursor: pointer; letter-spacing: 0.04em; transition: background 0.15s, transform 0.1s; }
+.btn-add:hover { background: var(--navy); transform: translateY(-1px); }
+.row-count { font-size: 0.75rem; color: var(--text-sub); margin-left: auto; }
+
+/* ===== SUMMARY CARDS ===== */
+.kpi-row { display: grid; grid-template-columns: repeat(3,1fr); gap: 0; }
+.kpi { padding: 18px 20px; border-right: 1px solid var(--border); text-align: center; }
+.kpi:last-child { border-right: none; }
+.kpi-label { font-size: 0.7rem; color: var(--text-sub); font-weight: 700; letter-spacing: 0.07em; margin-bottom: 6px; }
+.kpi-val { font-size: 1.5rem; font-weight: 700; font-family: 'Bebas Neue', sans-serif; letter-spacing: 0.06em; }
+.kpi-sub { font-size: 0.68rem; color: var(--text-sub); margin-top: 3px; }
+.c-navy { color: var(--navy); }
+.c-blue { color: var(--blue); }
+.c-green { color: var(--green); }
+.c-red { color: var(--red); }
+.c-accent { color: var(--accent); }
+
+/* ===== TOOLBAR ===== */
+.toolbar { max-width: 1100px; margin: 0 auto 16px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.btn-export { display: flex; align-items: center; gap: 6px; border: none; border-radius: 7px; padding: 8px 16px; font-family: 'Noto Sans JP', sans-serif; font-size: 0.8rem; font-weight: 700; cursor: pointer; transition: all 0.15s; }
+.btn-navy { background: var(--navy); color: #fff; }
+.btn-navy:hover { background: #08192e; }
+.btn-green { background: var(--green); color: #fff; }
+.btn-green:hover { background: #155c37; }
+.btn-accent { background: var(--accent); color: var(--navy); }
+.btn-accent:hover { background: #c88010; }
+.yr-select { border: 1px solid var(--border); border-radius: 7px; padding: 7px 12px; font-family: 'Noto Sans JP', sans-serif; font-size: 0.82rem; background: #fff; outline: none; color: var(--text); }
+
+/* ===== MONTHLY TABLE ===== */
+.month-table td.num-cell { text-align: right; padding-right: 10px; font-variant-numeric: tabular-nums; }
+.month-table td.pos { color: var(--green); font-weight: 700; }
+.month-table td.neg { color: var(--red); font-weight: 700; }
+.month-table tfoot tr { background: #1a3a5c; color: #fff; font-weight: 700; }
+.month-table tfoot td { padding: 10px 8px; text-align: right; }
+.month-table tfoot td:first-child { text-align: center; }
+
+/* ===== CASHFLOW ===== */
+.cf-section { padding: 0 0 16px; }
+.cf-month-header { background: var(--navy-mid); color: #fff; font-size: 0.8rem; font-weight: 700; padding: 8px 16px; letter-spacing: 0.06em; }
+.cf-table td { padding: 7px 10px; border-right: 1px solid var(--border); font-size: 0.82rem; }
+.cf-table tr.cf-balance { background: #e8f0fa; font-weight: 700; }
+.cf-table tr.cf-balance td { color: var(--navy); }
+.cf-table .cf-in { color: var(--blue); }
+.cf-table .cf-out { color: var(--red); }
+
+/* ===== VENDOR TABLE ===== */
+.vendor-bar { display: flex; gap: 8px; align-items: center; padding: 10px 16px; border-bottom: 1px solid var(--border); background: #f7fafd; flex-wrap: wrap; }
+.vendor-bar input { border: 1px solid var(--border); border-radius: 6px; padding: 6px 12px; font-family: 'Noto Sans JP', sans-serif; font-size: 0.82rem; outline: none; min-width: 180px; }
+.vendor-bar input:focus { border-color: var(--blue-light); }
+
+/* scrollbar */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: #e8eef5; }
+::-webkit-scrollbar-thumb { background: #9ab; border-radius: 3px; }
+
+.btn-save {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--accent);
+  color: var(--navy);
+  border: none;
+  border-radius: 7px;
+  padding: 0 18px;
+  height: 34px;
+  font-family: 'Noto Sans JP', sans-serif;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+  letter-spacing: 0.04em;
+  transition: background 0.15s, transform 0.1s;
+  white-space: nowrap;
+}
+.btn-save:hover { background: #c88010; transform: translateY(-1px); }
+.btn-save:active { transform: translateY(0); }
+.btn-save.saved { background: #2ecc71; color: #fff; }
+.save-status {
+  font-size: 0.72rem;
+  color: rgba(255,255,255,0.5);
+  white-space: nowrap;
+  padding-left: 10px;
+}
+
+@media(max-width:640px) {
+  .info-grid { grid-template-columns: 1fr; }
+  .info-item { border-right: none !important; }
+  .kpi-row { grid-template-columns: 1fr; }
+  .kpi { border-right: none; border-bottom: 1px solid var(--border); }
+  .kpi:last-child { border-bottom: none; }
+  .app-title { display: none; }
+  .nav-tab { padding: 0 10px; font-size: 0.72rem; }
+  .btn-save { font-size: 0.72rem; padding: 0 10px; }
+  .save-status { display: none; }
+}
+/* ===== 資金繰り表 v2（ドムス式カテゴリ管理） ===== */
+.cf2-monthnav {
+  max-width: 1100px; margin: 0 auto 14px;
+  background: var(--surface); border-radius: 12px; box-shadow: var(--shadow);
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 10px 16px;
+}
+.cf2-navbtn { background: none; border: none; font-size: 1.6rem; color: var(--blue); padding: 4px 18px; cursor: pointer; line-height: 1; }
+.cf2-monthlabel { text-align: center; }
+.cf2-year { font-size: 0.78rem; color: var(--text-sub); margin-right: 6px; }
+.cf2-month { font-size: 1.5rem; font-weight: 700; color: var(--navy); font-family: 'Bebas Neue', sans-serif; }
+.cf2-balanceband {
+  max-width: 1100px; margin: 0 auto 14px;
+  background: var(--surface); border-radius: 12px; box-shadow: var(--shadow);
+  display: flex; border-bottom: 3px solid var(--accent); overflow: hidden;
+}
+.cf2-balancecard { flex: 1; padding: 14px 8px; text-align: center; }
+.cf2-balancecard[onclick] { cursor: pointer; }
+.cf2-divider { width: 1px; background: var(--border); margin: 10px 0; }
+.cf2-balancelabel { font-size: 0.68rem; color: var(--text-sub); letter-spacing: 0.05em; margin-bottom: 4px; }
+.cf2-balancevalue { font-size: 1rem; font-weight: 600; letter-spacing: -0.01em; }
+.cf2-section .card-header { gap: 10px; }
+.cf2-section-total { margin-left: auto; font-weight: 700; font-size: 0.95rem; font-family: 'Bebas Neue', sans-serif; }
+.cf2-editbtn {
+  font-size: 0.68rem; padding: 4px 10px; border: 1px solid rgba(255,255,255,0.4);
+  border-radius: 20px; background: transparent; color: #fff; cursor: pointer;
+  font-family: 'Noto Sans JP', sans-serif; white-space: nowrap;
+}
+.cf2-editbtn.on { background: var(--accent); color: var(--navy); border-color: var(--accent); font-weight: 700; }
+.cf2-row {
+  display: flex; justify-content: space-between; align-items: center; width: 100%;
+  padding: 13px 16px; background: none; border: none; border-bottom: 1px solid var(--row-alt);
+  cursor: pointer; text-align: left; gap: 12px; box-sizing: border-box; font-family: inherit;
+}
+.cf2-row:last-child { border-bottom: none; }
+.cf2-rowlabel { font-size: 0.85rem; color: var(--text); flex: 1; display: flex; align-items: center; gap: 6px; }
+.cf2-rowvalue { font-size: 0.92rem; font-weight: 700; white-space: nowrap; }
+.cf2-rowvalue.empty { color: #bbb; font-weight: 400; font-size: 0.8rem; }
+.cf2-multitag { font-size: 0.62rem; color: var(--blue); border: 1px solid var(--border); border-radius: 8px; padding: 1px 6px; font-weight: 700; }
+.cf2-autotag { font-size: 0.62rem; color: var(--accent); border: 1px solid #f0d9ab; background: #fdf6e8; border-radius: 8px; padding: 1px 6px; font-weight: 700; }
+.cf2-rowedit {
+  display: flex; justify-content: space-between; align-items: center; padding: 12px 16px;
+  border-bottom: 1px solid var(--row-alt); background: #fffde7;
+}
+.cf2-rowedit:last-child { border-bottom: none; }
+.cf2-iconbtn { font-size: 0.8rem; padding: 5px 10px; border: 1px solid var(--border); border-radius: 6px; background: #fff; color: var(--text-sub); cursor: pointer; font-family: inherit; }
+.cf2-addrow {
+  display: block; width: 100%; padding: 13px 16px; background: none; border: none;
+  border-top: 1px dashed var(--border); color: var(--blue); font-size: 0.82rem; font-weight: 700;
+  cursor: pointer; text-align: center; letter-spacing: 0.04em; font-family: inherit;
+}
+.cf2-modal-title { font-size: 0.95rem; font-weight: 700; color: var(--navy); margin-bottom: 18px; }
+.cf2-inputwrap { display: flex; align-items: center; border-bottom: 2px solid var(--accent); padding-bottom: 8px; margin-bottom: 14px; }
+.cf2-yen { font-size: 1.3rem; color: var(--text-sub); margin-right: 8px; font-weight: 300; }
+.cf2-modalinput { flex: 1; border: none; outline: none; font-size: 1.6rem; font-weight: 700; color: var(--navy); font-family: inherit; background: transparent; width: 100%; }
+.cf2-labelinput { width: 100%; border: none; border-bottom: 2px solid var(--accent); outline: none; font-size: 1.05rem; font-weight: 600; color: var(--navy); padding: 8px 0; margin-bottom: 16px; font-family: inherit; background: transparent; box-sizing: border-box; }
+.cf2-modalbtns { display: flex; gap: 12px; margin-top: 6px; }
+.cf2-cancelbtn { flex: 1; padding: 13px; border: 1px solid var(--border); border-radius: 10px; background: #fff; color: var(--text-sub); font-size: 0.88rem; font-weight: 700; cursor: pointer; font-family: inherit; }
+.cf2-savebtn { flex: 2; padding: 13px; border: none; border-radius: 10px; background: var(--accent); color: var(--navy); font-size: 0.88rem; font-weight: 700; cursor: pointer; letter-spacing: 0.05em; font-family: inherit; }
+.cf2-totalrow { display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; background: var(--bg); border-radius: 8px; margin-bottom: 14px; font-size: 0.85rem; color: var(--text-sub); }
+.cf2-entry { display: flex; justify-content: space-between; align-items: center; padding: 10px 4px; border-bottom: 1px solid var(--row-alt); gap: 10px; }
+.cf2-entry.auto { background: #fdf6e8; border-radius: 6px; padding: 10px 8px; }
+.cf2-entrypayer { font-size: 0.82rem; color: var(--text); font-weight: 600; }
+.cf2-entryamount { font-size: 0.88rem; color: var(--navy); font-weight: 700; margin-top: 2px; }
+.cf2-checkboxrow { display: flex; align-items: center; gap: 8px; font-size: 0.78rem; color: var(--text-sub); cursor: pointer; margin-bottom: 4px; }
+
+@media(max-width:640px) {
+  .cf2-balancevalue { font-size: 0.82rem; }
+}
+
+@media print {
+  .app-nav, .toolbar, .action-bar, .btn-row, .btn-add { display: none !important; }
+  .card { box-shadow: none; border: 1px solid #ccc; }
+  .page { padding: 0; }
+}
+
+/* セーフエリア対応 (iPhone ノッチ・Dynamic Island) */
+.app-nav {
+  padding-top: env(safe-area-inset-top);
+  padding-left: calc(20px + env(safe-area-inset-left));
+  padding-right: calc(20px + env(safe-area-inset-right));
+}
+.page {
+  padding-bottom: calc(60px + env(safe-area-inset-bottom));
+}
+#installBar {
+  display: none;
+  position: fixed;
+  bottom: env(safe-area-inset-bottom, 0);
+  left: 0; right: 0;
+  background: #0f2744;
+  color: #fff;
+  padding: 12px 20px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  z-index: 200;
+  box-shadow: 0 -2px 12px rgba(0,0,0,0.2);
+}
+#installBar p { font-size: 0.82rem; margin: 0; }
+#installBar button {
+  background: var(--accent); color: var(--navy);
+  border: none; border-radius: 7px;
+  padding: 8px 16px; font-family: inherit;
+  font-size: 0.8rem; font-weight: 700; cursor: pointer;
+  white-space: nowrap;
+}
+</style>
+</head>
+<body>
+
+<!-- Android インストールバナー -->
+<div id="installBar">
+  <p>🏗 ホーム画面に追加してアプリとして使えます</p>
+  <button onclick="installPWA()">追加する</button>
+</div>
+
+<!-- NAV -->
+<nav class="app-nav">
+  <div class="app-title">GENBA MGR</div>
+  <button class="nav-tab active" onclick="showPage('p-input')">📋 現場収支入力</button>
+  <button class="nav-tab" onclick="showPage('p-monthly');renderMonthly()">📅 月間・年間集計</button>
+  <button class="nav-tab" onclick="showPage('p-cashflow');renderCF2()">💴 資金繰り表</button>
+  <button class="nav-tab" onclick="showPage('p-vendor');renderVendor()">🏢 業者別集計</button>
+  <span class="save-status" id="saveStatus"></span>
+  <button class="btn-save" id="btnSave" onclick="doSave()">💾 保存</button>
+  <button class="btn-save" id="btnLoad" onclick="openLoadModal()" style="background:#1d6fa4;color:#fff;margin-left:6px">📂 読み込み</button>
+</nav>
+
+<!-- 読み込みモーダル -->
+<div id="loadModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.6);z-index:999;align-items:flex-end;justify-content:center">
+  <div style="background:#fff;border-radius:18px 18px 0 0;width:100%;max-width:640px;max-height:80vh;display:flex;flex-direction:column;box-shadow:0 -8px 40px rgba(0,0,0,0.25)">
+    <div style="background:#0f2744;padding:14px 20px;display:flex;align-items:center;justify-content:space-between;border-radius:18px 18px 0 0;flex-shrink:0">
+      <span style="color:#fff;font-weight:700;font-size:0.9rem">📂 現場を読み込む</span>
+      <button onclick="closeLoadModal()" style="background:none;border:none;color:rgba(255,255,255,0.7);font-size:1.4rem;cursor:pointer;line-height:1">✕</button>
+    </div>
+    <!-- 保存済み一覧 -->
+    <div style="flex:1;overflow-y:auto;padding:14px">
+      <p style="font-size:0.75rem;color:#9ab;font-weight:700;letter-spacing:0.06em;margin-bottom:10px">保存済みの現場</p>
+      <div id="savedSiteList"></div>
+      <div style="margin-top:16px;border-top:1px solid #eef;padding-top:14px">
+        <p style="font-size:0.75rem;color:#9ab;font-weight:700;letter-spacing:0.06em;margin-bottom:8px">バックアップファイルから読み込む</p>
+        <label style="display:flex;align-items:center;gap:10px;background:#eef5fb;border-radius:8px;padding:12px 14px;cursor:pointer">
+          <span style="font-size:1.2rem">📁</span>
+          <div>
+            <div style="font-size:0.85rem;font-weight:700;color:#1a2840">JSONファイルを選択</div>
+            <div style="font-size:0.72rem;color:#5a7089">バックアップしたJSONを読み込みます</div>
+          </div>
+          <input type="file" accept=".json" onchange="loadFromFile(event)" style="display:none">
+        </label>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ========== PAGE 1: 収支入力 ========== -->
+<div id="p-input" class="page active">
+  <div class="page-heading"><h2>現場収支入力</h2><p>現場ごとに工種・発注・支払を管理</p></div>
+
+  <!-- 現場追加バー -->
+  <div class="toolbar">
+    <button class="btn-export btn-accent" onclick="addSite()">＋ 現場を追加</button>
+    <select class="yr-select" id="siteSelector" onchange="switchSite(this.value)"></select>
+    <button class="btn-export btn-navy" onclick="deleteSite()" style="margin-left:auto">🗑 この現場を削除</button>
+  </div>
+
+  <!-- 現場情報 -->
+  <div class="card" id="siteInfoCard">
+    <div class="card-header"><div class="dot"></div><span>現場情報</span><span class="badge" id="siteIndexBadge"></span></div>
+    <div class="info-grid">
+      <div class="info-item full">
+        <div class="info-label">現場名</div>
+        <input class="info-input" id="siteName" type="text" placeholder="例：山村邸リノベーション" oninput="saveCurrent();refreshSiteSelector()">
+      </div>
+      <div class="info-item">
+        <div class="info-label">契約金額（税別）</div>
+        <input class="info-input num" id="contractEx" type="text" placeholder="0" oninput="saveCurrent();updateSummary()">
+      </div>
+      <div class="info-item">
+        <div class="info-label">契約金額（税込）</div>
+        <div class="info-readonly" id="contractInc">—</div>
+      </div>
+      <div class="info-item">
+        <div class="info-label">着工予定日</div>
+        <input class="info-input" id="startDate" type="date" oninput="saveCurrent()">
+      </div>
+      <div class="info-item">
+        <div class="info-label">完工予定日</div>
+        <input class="info-input" id="endDate" type="date" oninput="saveCurrent()">
+      </div>
+      <div class="info-item full">
+        <div class="info-label">備考</div>
+        <input class="info-input" id="memo" type="text" placeholder="担当者・メモなど" oninput="saveCurrent()">
+      </div>
+    </div>
+  </div>
+
+  <!-- 明細テーブル -->
+  <div class="card">
+    <div class="card-header"><div class="dot"></div><span>工種・発注明細</span></div>
+    <div class="table-wrap">
+      <table id="mainTable">
+        <thead>
+          <tr>
+            <th style="width:34px">No.</th>
+            <th style="min-width:120px">工種名</th>
+            <th style="min-width:110px">業者名</th>
+            <th style="min-width:100px">発注金額（円）</th>
+            <th style="min-width:108px">支払日①</th>
+            <th style="min-width:108px">支払日②</th>
+            <th style="min-width:108px">支払日③</th>
+            <th style="min-width:108px">支払日④</th>
+            <th style="width:108px">操作</th>
+          </tr>
+        </thead>
+        <tbody id="tableBody"></tbody>
+      </table>
+    </div>
+    <div class="action-bar">
+      <button class="btn-add" onclick="addRow()">＋ 行を追加</button>
+      <span class="row-count" id="rowCount">0 行</span>
+    </div>
+  </div>
+
+  <!-- クライアント入金予定 -->
+  <div class="card">
+    <div class="card-header"><div class="dot"></div><span>クライアント入金予定</span></div>
+    <div class="table-wrap">
+      <table id="incomeTable">
+        <thead>
+          <tr>
+            <th style="width:34px">No.</th>
+            <th style="min-width:130px">入金予定日</th>
+            <th style="min-width:110px">入金額（円）</th>
+            <th style="min-width:140px">備考</th>
+            <th style="width:80px">操作</th>
+          </tr>
+        </thead>
+        <tbody id="incomeTableBody"></tbody>
+      </table>
+    </div>
+    <div class="action-bar">
+      <button class="btn-add" onclick="addIncomeRow()">＋ 行を追加</button>
+      <span class="row-count" id="incomeRowCount">0 行</span>
+    </div>
+  </div>
+
+  <!-- サマリー -->
+  <div class="card">
+    <div class="card-header"><div class="dot"></div><span>収支サマリー</span></div>
+    <div class="kpi-row">
+      <div class="kpi"><div class="kpi-label">発注金額合計</div><div class="kpi-val c-navy" id="sumTotal">0</div><div class="kpi-sub">円</div></div>
+      <div class="kpi"><div class="kpi-label">粗利益額</div><div class="kpi-val c-green" id="sumProfit">—</div><div class="kpi-sub">円</div></div>
+      <div class="kpi"><div class="kpi-label">粗利益率</div><div class="kpi-val c-green" id="sumRate">—</div><div class="kpi-sub">契約金額（税別）比</div></div>
+    </div>
+  </div>
+
+  <div class="toolbar" style="justify-content:flex-end">
+    <button class="btn-export btn-green" onclick="exportCSV()">⬇ CSV出力</button>
+    <button class="btn-export btn-navy" onclick="window.print()">🖨 印刷</button>
+  </div>
+</div>
+
+<!-- ========== PAGE 2: 月間・年間集計 ========== -->
+<div id="p-monthly" class="page">
+  <div class="page-heading"><h2>月間・年間集計</h2><p>全現場の発注支払を月別・年別に集計</p></div>
+
+  <div class="toolbar">
+    <select class="yr-select" id="yearSelect" onchange="renderMonthly()"></select>
+    <span style="font-size:0.78rem;color:var(--text-sub)">年を選択</span>
+    <button class="btn-export btn-green" onclick="exportMonthlyCSV()" style="margin-left:auto">⬇ CSV出力</button>
+  </div>
+
+  <!-- 年間KPI -->
+  <div class="card">
+    <div class="card-header"><div class="dot"></div><span id="yearKpiTitle">年間サマリー</span></div>
+    <div class="kpi-row">
+      <div class="kpi"><div class="kpi-label">年間契約金額合計（税別）</div><div class="kpi-val c-navy" id="yrContract">—</div><div class="kpi-sub">円</div></div>
+      <div class="kpi"><div class="kpi-label">年間発注合計</div><div class="kpi-val c-blue" id="yrOrder">—</div><div class="kpi-sub">円</div></div>
+      <div class="kpi"><div class="kpi-label">年間粗利益率</div><div class="kpi-val c-green" id="yrRate">—</div><div class="kpi-sub">（契約 − 発注）/ 契約</div></div>
+    </div>
+  </div>
+
+  <!-- 月別テーブル -->
+  <div class="card">
+    <div class="card-header"><div class="dot"></div><span>月別集計</span></div>
+    <div class="table-wrap">
+      <table class="month-table">
+        <thead>
+          <tr>
+            <th style="width:60px">月</th>
+            <th>契約金額合計（税別）</th>
+            <th>発注支払合計</th>
+            <th>粗利益額</th>
+            <th>粗利益率</th>
+            <th>関連現場数</th>
+          </tr>
+        </thead>
+        <tbody id="monthlyBody"></tbody>
+        <tfoot id="monthlyFoot"></tfoot>
+      </table>
+    </div>
+  </div>
+
+  <!-- 現場別一覧 -->
+  <div class="card">
+    <div class="card-header"><div class="dot"></div><span>現場別一覧（選択年）</span></div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>現場名</th>
+            <th>着工</th>
+            <th>完工</th>
+            <th>契約金額（税別）</th>
+            <th>発注合計</th>
+            <th>粗利益額</th>
+            <th>粗利益率</th>
+          </tr>
+        </thead>
+        <tbody id="siteListBody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ========== PAGE 3: 資金繰り表 ========== -->
+<div id="p-cashflow" class="page">
+  <div class="page-heading"><h2>資金繰り表</h2><p>月別の入金・出金を管理（外注費は現場データから自動反映）</p></div>
+
+  <!-- 月ナビ -->
+  <div class="cf2-monthnav">
+    <button class="cf2-navbtn" onclick="cfPrevMonth()">‹</button>
+    <div class="cf2-monthlabel">
+      <span class="cf2-year" id="cf2Year"></span>
+      <span class="cf2-month" id="cf2Month"></span>
+    </div>
+    <button class="cf2-navbtn" onclick="cfNextMonth()">›</button>
+  </div>
+
+  <!-- 残高バンド -->
+  <div class="cf2-balanceband">
+    <div class="cf2-balancecard" id="cf2OpeningCard" onclick="cfOpenAmountModal('opening')">
+      <div class="cf2-balancelabel">期首残高 ✎</div>
+      <div class="cf2-balancevalue c-navy" id="cf2Opening">¥0</div>
+    </div>
+    <div class="cf2-divider"></div>
+    <div class="cf2-balancecard">
+      <div class="cf2-balancelabel">当月収支</div>
+      <div class="cf2-balancevalue" id="cf2Net">¥0</div>
+    </div>
+    <div class="cf2-divider"></div>
+    <div class="cf2-balancecard">
+      <div class="cf2-balancelabel">期末残高</div>
+      <div class="cf2-balancevalue" id="cf2Closing" style="font-weight:700">¥0</div>
+    </div>
+  </div>
+
+  <div class="toolbar">
+    <button class="btn-export btn-navy" onclick="cfCopyPrevClosing()">前月末残高を引継ぐ</button>
+    <button class="btn-export btn-accent" id="cfYearlyToggleBtn" onclick="cfToggleYearly()">📅 年間一覧を表示</button>
+    <button class="btn-export btn-green" onclick="cfExportExcel()" style="margin-left:auto">⬇ Excel出力</button>
+  </div>
+
+  <!-- 年間一覧 -->
+  <div class="card" id="cfYearlyCard" style="display:none">
+    <div class="card-header">
+      <div class="dot"></div><span>年間一覧</span>
+      <select class="yr-select" id="cfYearlySelect" onchange="renderCFYearly()" style="margin-left:auto;background:rgba(255,255,255,0.15);color:#fff;border-color:rgba(255,255,255,0.3)"></select>
+    </div>
+    <div class="table-wrap">
+      <table class="month-table">
+        <thead>
+          <tr>
+            <th style="width:56px">月</th>
+            <th>期首残高</th>
+            <th>入金合計</th>
+            <th>出金合計</th>
+            <th>月次収支</th>
+            <th>期末残高</th>
+          </tr>
+        </thead>
+        <tbody id="cfYearlyBody"></tbody>
+        <tfoot id="cfYearlyFoot"></tfoot>
+      </table>
+    </div>
+  </div>
+
+  <!-- 入金セクション -->
+  <div class="card cf2-section">
+    <div class="card-header">
+      <div class="dot"></div><span>入　金</span>
+      <span class="cf2-section-total c-green" id="cf2IncomeTotal">¥0</span>
+      <button class="cf2-editbtn" id="cf2IncomeEditBtn" onclick="cfToggleEdit('income')">編集</button>
+    </div>
+    <div id="cf2IncomeRows"></div>
+  </div>
+
+  <!-- 出金セクション -->
+  <div class="card cf2-section">
+    <div class="card-header">
+      <div class="dot"></div><span>出　金</span>
+      <span class="cf2-section-total c-red" id="cf2ExpenseTotal">¥0</span>
+      <button class="cf2-editbtn" id="cf2ExpenseEditBtn" onclick="cfToggleEdit('expense')">編集</button>
+    </div>
+    <div id="cf2ExpenseRows"></div>
+  </div>
+
+  <!-- メモ -->
+  <div class="card" style="padding:14px 16px">
+    <div style="font-size:0.75rem;color:var(--text-sub);font-weight:700;margin-bottom:6px">メモ</div>
+    <textarea id="cf2Notes" rows="3" placeholder="仕入れ先支払い日、入金予定など…"
+      style="width:100%;border:none;outline:none;resize:none;font-family:'Noto Sans JP',sans-serif;font-size:0.85rem;color:var(--text)"
+      oninput="cfUpdateNotes(this.value)"></textarea>
+  </div>
+</div>
+
+<!-- ===== 資金繰りモーダル群 ===== -->
+<div id="cf2Modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.55);z-index:999;align-items:flex-end;justify-content:center">
+  <div id="cf2ModalContent" style="background:#fff;border-radius:16px 16px 0 0;width:100%;max-width:560px;max-height:85vh;overflow-y:auto;box-shadow:0 -8px 40px rgba(0,0,0,0.3);padding:22px 22px 32px;box-sizing:border-box"></div>
+</div>
+
+<!-- ========== PAGE 4: 業者別集計 ========== -->
+<div id="p-vendor" class="page">
+  <div class="page-heading"><h2>業者別集計</h2><p>業者ごとの発注金額・工種・現場を集計</p></div>
+
+  <div class="card">
+    <div class="card-header"><div class="dot"></div><span>業者別発注サマリー</span></div>
+    <div class="vendor-bar">
+      <input type="text" id="vendorSearch" placeholder="🔍 業者名・工種名で絞り込み" oninput="renderVendor()">
+      <select class="yr-select" id="vendorYearSelect" onchange="renderVendor()"></select>
+      <button class="btn-export btn-green" onclick="exportVendorCSV()" style="margin-left:auto">⬇ CSV出力</button>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>業者名</th>
+            <th>発注件数</th>
+            <th>発注金額合計</th>
+            <th>関連現場数</th>
+            <th>主な工種</th>
+          </tr>
+        </thead>
+        <tbody id="vendorBody"></tbody>
+        <tfoot id="vendorFoot"></tfoot>
+      </table>
+    </div>
+  </div>
+
+  <!-- 業者別明細 -->
+  <div class="card" id="vendorDetailCard" style="display:none">
+    <div class="card-header"><div class="dot"></div><span id="vendorDetailTitle">業者別明細</span></div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>現場名</th><th>工種名</th><th>発注金額</th><th>支払日①</th><th>支払日②</th></tr>
+        </thead>
+        <tbody id="vendorDetailBody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<script>
+// ===================================================
+// DATA MODEL
+// ===================================================
+let sites = [];      // [{id, name, contractEx, startDate, endDate, memo, rows:[{id,type,vendor,amount,d1,d2,d3,d4}]}]
+let currentSiteId = null;
+let rowIdCounter = 0;
+let siteIdCounter = 0;
+
+function newSite(name) {
+  siteIdCounter++;
+  return { id: siteIdCounter, name: name||'新規現場', contractEx: '', startDate: '', endDate: '', memo: '', rows: [], incomeRows: [] };
+}
+
+function getCurrentSite() {
+  return sites.find(s => s.id === currentSiteId);
+}
+
+// ===================================================
+// NAV
+// ===================================================
+function showPage(id) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  event.currentTarget.classList.add('active');
+}
+
+// ===================================================
+// SITE MANAGEMENT
+// ===================================================
+function addSite() {
+  const s = newSite('新規現場 ' + (sites.length + 1));
+  sites.push(s);
+  currentSiteId = s.id;
+  refreshSiteSelector();
+  loadSiteToForm(s);
+  addRow(); addRow(); addRow();
+  addIncomeRow();
+}
+
+function deleteSite() {
+  if (sites.length <= 1) { alert('最後の現場は削除できません'); return; }
+  if (!confirm('この現場を削除しますか？')) return;
+  sites = sites.filter(s => s.id !== currentSiteId);
+  currentSiteId = sites[sites.length - 1].id;
+  refreshSiteSelector();
+  loadSiteToForm(getCurrentSite());
+}
+
+function switchSite(id) {
+  saveCurrent();
+  currentSiteId = parseInt(id);
+  loadSiteToForm(getCurrentSite());
+}
+
+function refreshSiteSelector() {
+  const sel = document.getElementById('siteSelector');
+  sel.innerHTML = sites.map(s => `<option value="${s.id}" ${s.id===currentSiteId?'selected':''}>${s.name||'（未入力）'}</option>`).join('');
+  document.getElementById('siteIndexBadge').textContent = `現場 ${sites.findIndex(s=>s.id===currentSiteId)+1} / ${sites.length}`;
+}
+
+function loadSiteToForm(site) {
+  if (!site) return;
+  document.getElementById('siteName').value = site.name || '';
+  document.getElementById('contractEx').value = site.contractEx ? Number(site.contractEx).toLocaleString() : '';
+  document.getElementById('startDate').value = site.startDate || '';
+  document.getElementById('endDate').value = site.endDate || '';
+  document.getElementById('memo').value = site.memo || '';
+  // rows
+  document.getElementById('tableBody').innerHTML = '';
+  rowIdCounter = 0;
+  site.rows.forEach(r => addRow(r));
+  // income rows
+  document.getElementById('incomeTableBody').innerHTML = '';
+  incomeRowIdCounter = 0;
+  (site.incomeRows || []).forEach(r => addIncomeRow(r));
+  updateSummary();
+  refreshSiteSelector();
+}
+
+function saveCurrent() {
+  const site = getCurrentSite();
+  if (!site) return;
+  site.name = document.getElementById('siteName').value;
+  site.contractEx = parseNum(document.getElementById('contractEx').value);
+  site.startDate = document.getElementById('startDate').value;
+  site.endDate = document.getElementById('endDate').value;
+  site.memo = document.getElementById('memo').value;
+  // rows
+  site.rows = [];
+  document.querySelectorAll('#tableBody tr').forEach(tr => {
+    const inputs = tr.querySelectorAll('input');
+    site.rows.push({
+      id: tr.dataset.rid,
+      type: inputs[0]?.value || '',
+      vendor: inputs[1]?.value || '',
+      amount: parseNum(inputs[2]?.value || '0'),
+      d1: inputs[3]?.value || '',
+      d2: inputs[4]?.value || '',
+      d3: inputs[5]?.value || '',
+      d4: inputs[6]?.value || ''
+    });
+  });
+  // income rows
+  site.incomeRows = [];
+  document.querySelectorAll('#incomeTableBody tr').forEach(tr => {
+    const inputs = tr.querySelectorAll('input');
+    site.incomeRows.push({
+      id: tr.dataset.rid,
+      date: inputs[0]?.value || '',
+      amount: parseNum(inputs[1]?.value || '0'),
+      memo: inputs[2]?.value || ''
+    });
+  });
+}
+
+// ===================================================
+// ROW MANAGEMENT
+// ===================================================
+function addRow(data) {
+  rowIdCounter++;
+  const rid = rowIdCounter;
+  const tbody = document.getElementById('tableBody');
+  const tr = document.createElement('tr');
+  tr.dataset.rid = rid;
+  const d = data || {};
+  tr.innerHTML = `
+    <td class="td-no" id="rno-${rid}"></td>
+    <td><input class="cell" type="text" placeholder="工種名" value="${esc(d.type||'')}" oninput="saveCurrent()"></td>
+    <td><input class="cell" type="text" placeholder="業者名" value="${esc(d.vendor||'')}" oninput="saveCurrent()"></td>
+    <td><input class="cell num" type="text" placeholder="0" value="${d.amount?Number(d.amount).toLocaleString():''}" oninput="fmtNum(this);saveCurrent();updateSummary()"></td>
+    <td><div class="date-wrap"><input class="cell date" type="date" value="${d.d1||''}" oninput="saveCurrent()"><button class="btn-clear-date" title="削除" onclick="clearDate(this)">✕</button></div></td>
+    <td><div class="date-wrap"><input class="cell date" type="date" value="${d.d2||''}" oninput="saveCurrent()"><button class="btn-clear-date" title="削除" onclick="clearDate(this)">✕</button></div></td>
+    <td><div class="date-wrap"><input class="cell date" type="date" value="${d.d3||''}" oninput="saveCurrent()"><button class="btn-clear-date" title="削除" onclick="clearDate(this)">✕</button></div></td>
+    <td><div class="date-wrap"><input class="cell date" type="date" value="${d.d4||''}" oninput="saveCurrent()"><button class="btn-clear-date" title="削除" onclick="clearDate(this)">✕</button></div></td>
+    <td><div class="btn-row">
+      <button class="btn-icon btn-up" title="上へ" onclick="moveRow(this,'up')">↑</button>
+      <button class="btn-icon btn-dn" title="下へ" onclick="moveRow(this,'dn')">↓</button>
+      <button class="btn-icon btn-del" title="削除" onclick="delRow(this)">✕</button>
+    </div></td>`;
+  tbody.appendChild(tr);
+  reNumber();
+}
+
+function clearDate(btn) {
+  const input = btn.closest('.date-wrap').querySelector('input');
+  input.value = '';
+  saveCurrent();
+}
+
+function delRow(btn) {
+  const tr = btn.closest('tr');
+  tr.style.transition = 'opacity 0.18s';
+  tr.style.opacity = '0';
+  setTimeout(() => { tr.remove(); reNumber(); saveCurrent(); updateSummary(); }, 200);
+}
+
+function moveRow(btn, dir) {
+  const tr = btn.closest('tr');
+  if (dir === 'up' && tr.previousElementSibling) tr.parentNode.insertBefore(tr, tr.previousElementSibling);
+  else if (dir === 'dn' && tr.nextElementSibling) tr.parentNode.insertBefore(tr.nextElementSibling, tr);
+  reNumber(); saveCurrent();
+}
+
+function reNumber() {
+  document.querySelectorAll('#tableBody tr').forEach((tr, i) => {
+    const el = tr.querySelector('[id^="rno-"]');
+    if (el) el.textContent = i + 1;
+  });
+  document.getElementById('rowCount').textContent = document.querySelectorAll('#tableBody tr').length + ' 行';
+}
+
+// ===================================================
+// INCOME ROW MANAGEMENT（クライアント入金予定）
+// ===================================================
+let incomeRowIdCounter = 0;
+
+function addIncomeRow(data) {
+  incomeRowIdCounter++;
+  const rid = incomeRowIdCounter;
+  const tbody = document.getElementById('incomeTableBody');
+  const tr = document.createElement('tr');
+  tr.dataset.rid = rid;
+  const d = data || {};
+  tr.innerHTML = `
+    <td class="td-no" id="irno-${rid}"></td>
+    <td><div class="date-wrap"><input class="cell date" type="date" value="${d.date||''}" oninput="saveCurrent()"><button class="btn-clear-date" title="削除" onclick="clearDate(this)">✕</button></div></td>
+    <td><input class="cell num" type="text" placeholder="0" value="${d.amount?Number(d.amount).toLocaleString():''}" oninput="fmtNum(this);saveCurrent()"></td>
+    <td><input class="cell" type="text" placeholder="例：着手金、中間金など" value="${esc(d.memo||'')}" oninput="saveCurrent()"></td>
+    <td><div class="btn-row">
+      <button class="btn-icon btn-del" title="削除" onclick="delIncomeRow(this)">✕</button>
+    </div></td>`;
+  tbody.appendChild(tr);
+  reNumberIncome();
+}
+
+function delIncomeRow(btn) {
+  const tr = btn.closest('tr');
+  tr.style.transition = 'opacity 0.18s';
+  tr.style.opacity = '0';
+  setTimeout(() => { tr.remove(); reNumberIncome(); saveCurrent(); }, 200);
+}
+
+function reNumberIncome() {
+  document.querySelectorAll('#incomeTableBody tr').forEach((tr, i) => {
+    const el = tr.querySelector('[id^="irno-"]');
+    if (el) el.textContent = i + 1;
+  });
+  document.getElementById('incomeRowCount').textContent = document.querySelectorAll('#incomeTableBody tr').length + ' 行';
+}
+
+// ===================================================
+// SUMMARY (Page1)
+// ===================================================
+function updateSummary() {
+  const contract = parseNum(document.getElementById('contractEx').value);
+  document.getElementById('contractInc').textContent = contract > 0 ? '¥ ' + Math.round(contract * 1.1).toLocaleString() + ' 円' : '—';
+
+  let total = 0;
+  document.querySelectorAll('#tableBody tr').forEach(tr => {
+    const inp = tr.querySelectorAll('input')[2];
+    total += parseNum(inp ? inp.value : '0');
+  });
+  const profit = contract > 0 ? contract - total : null;
+  const rate = (contract > 0 && profit !== null) ? profit / contract : null;
+
+  document.getElementById('sumTotal').textContent = total.toLocaleString();
+  const profEl = document.getElementById('sumProfit');
+  const rateEl = document.getElementById('sumRate');
+  if (profit !== null) {
+    profEl.textContent = profit.toLocaleString();
+    profEl.className = 'kpi-val ' + (profit >= 0 ? 'c-green' : 'c-red');
+    rateEl.textContent = (rate * 100).toFixed(1) + '%';
+    rateEl.className = 'kpi-val ' + (rate >= 0 ? 'c-green' : 'c-red');
+  } else {
+    profEl.textContent = '—'; profEl.className = 'kpi-val c-blue';
+    rateEl.textContent = '—'; rateEl.className = 'kpi-val c-blue';
+  }
+}
+
+document.getElementById('contractEx').addEventListener('focus', function() { this.value = this.value.replace(/,/g,''); });
+document.getElementById('contractEx').addEventListener('blur', function() {
+  const v = parseNum(this.value);
+  this.value = v > 0 ? v.toLocaleString() : '';
+  saveCurrent(); updateSummary();
+});
+
+// ===================================================
+// MONTHLY (Page2)
+// ===================================================
+function renderMonthly() {
+  saveCurrent();
+  const year = parseInt(document.getElementById('yearSelect').value);
+  populateYearSelects();
+
+  // per-site data for this year
+  const sitesInYear = sites.filter(s => {
+    const sd = s.startDate ? new Date(s.startDate).getFullYear() : null;
+    const ed = s.endDate ? new Date(s.endDate).getFullYear() : null;
+    return sd === year || ed === year || (!s.startDate && !s.endDate);
+  });
+
+  // monthly buckets: index 0=Jan..11=Dec
+  const months = Array.from({length:12}, (_,i) => ({ month: i+1, contract: 0, order: 0, siteIds: new Set() }));
+
+  let totalContract = 0, totalOrder = 0;
+
+  sites.forEach(site => {
+    const c = site.contractEx || 0;
+    // Assign contract to start month
+    if (site.startDate) {
+      const d = new Date(site.startDate);
+      if (d.getFullYear() === year) {
+        months[d.getMonth()].contract += c;
+        months[d.getMonth()].siteIds.add(site.id);
+      }
+    }
+    totalContract += c;
+
+    site.rows.forEach(row => {
+      [row.d1, row.d2, row.d3, row.d4].forEach(dt => {
+        if (!dt) return;
+        const d = new Date(dt);
+        if (d.getFullYear() === year) {
+          months[d.getMonth()].order += row.amount || 0;
+          months[d.getMonth()].siteIds.add(site.id);
+          totalOrder += row.amount || 0;
+        }
+      });
+    });
+  });
+
+  // filter totalContract/Order to year
+  let yrContract = 0, yrOrder = 0;
+  sites.forEach(s => {
+    if (s.startDate && new Date(s.startDate).getFullYear() === year) yrContract += s.contractEx || 0;
+    s.rows.forEach(r => {
+      [r.d1,r.d2,r.d3,r.d4].forEach(dt => {
+        if (dt && new Date(dt).getFullYear() === year) yrOrder += r.amount||0;
+      });
+    });
+  });
+
+  const yrProfit = yrContract - yrOrder;
+  const yrRate = yrContract > 0 ? yrProfit / yrContract : null;
+
+  document.getElementById('yearKpiTitle').textContent = year + '年 年間サマリー';
+  document.getElementById('yrContract').textContent = yrContract.toLocaleString();
+  document.getElementById('yrOrder').textContent = yrOrder.toLocaleString();
+  document.getElementById('yrRate').textContent = yrRate !== null ? (yrRate*100).toFixed(1)+'%' : '—';
+  document.getElementById('yrRate').className = 'kpi-val ' + (yrRate === null ? 'c-blue' : yrRate >= 0 ? 'c-green' : 'c-red');
+
+  const MONTHS_JP = ['1月','2月','3月','4月','5月','6月','7月','8月','9月','10月','11月','12月'];
+  let html = '';
+  months.forEach((m, i) => {
+    const profit = m.contract > 0 ? m.contract - m.order : null;
+    const rate = (m.contract > 0 && profit !== null) ? profit / m.contract : null;
+    const pCls = profit === null ? '' : profit >= 0 ? 'pos' : 'neg';
+    const rStr = rate !== null ? (rate*100).toFixed(1)+'%' : '—';
+    html += `<tr>
+      <td style="text-align:center;font-weight:700">${MONTHS_JP[i]}</td>
+      <td class="num-cell">${m.contract > 0 ? m.contract.toLocaleString() : '—'}</td>
+      <td class="num-cell">${m.order > 0 ? m.order.toLocaleString() : '—'}</td>
+      <td class="num-cell ${pCls}">${profit !== null ? profit.toLocaleString() : '—'}</td>
+      <td class="num-cell ${pCls}">${rStr}</td>
+      <td style="text-align:center">${m.siteIds.size > 0 ? m.siteIds.size : '—'}</td>
+    </tr>`;
+  });
+  document.getElementById('monthlyBody').innerHTML = html;
+
+  const totProfit = yrContract - yrOrder;
+  const totRate = yrContract > 0 ? (totProfit/yrContract*100).toFixed(1)+'%' : '—';
+  document.getElementById('monthlyFoot').innerHTML = `<tr>
+    <td>合計</td>
+    <td>${yrContract.toLocaleString()}</td>
+    <td>${yrOrder.toLocaleString()}</td>
+    <td>${totProfit.toLocaleString()}</td>
+    <td>${totRate}</td>
+    <td></td>
+  </tr>`;
+
+  // Site list
+  let siteHtml = '';
+  sites.forEach(s => {
+    const orderTotal = s.rows.reduce((a,r) => a + (r.amount||0), 0);
+    const profit = s.contractEx > 0 ? s.contractEx - orderTotal : null;
+    const rate = (s.contractEx > 0 && profit !== null) ? (profit/s.contractEx*100).toFixed(1)+'%' : '—';
+    const pCls = profit === null ? '' : profit >= 0 ? 'pos' : 'neg';
+    siteHtml += `<tr>
+      <td>${s.name||'—'}</td>
+      <td style="text-align:center">${s.startDate||'—'}</td>
+      <td style="text-align:center">${s.endDate||'—'}</td>
+      <td class="num-cell">${s.contractEx ? Number(s.contractEx).toLocaleString() : '—'}</td>
+      <td class="num-cell">${orderTotal.toLocaleString()}</td>
+      <td class="num-cell ${pCls}">${profit !== null ? profit.toLocaleString() : '—'}</td>
+      <td class="num-cell ${pCls}">${rate}</td>
+    </tr>`;
+  });
+  document.getElementById('siteListBody').innerHTML = siteHtml || '<tr><td colspan="7" style="text-align:center;color:var(--text-sub);padding:20px">データがありません</td></tr>';
+}
+
+// ===================================================
+// CASHFLOW v2 — ドムス式カテゴリ管理（外注費は現場データから自動反映）
+// ===================================================
+const CF_DEFAULT_CATS = {
+  income: [
+    { id: 'sales', label: '工事売上入金', multi: true, auto: true },
+    { id: 'subsidy', label: '補助金入金', multi: false },
+    { id: 'advance', label: '着手金入金', multi: false },
+    { id: 'other_in', label: 'その他入金', multi: false },
+  ],
+  expense: [
+    { id: 'subcontract', label: '外注費', multi: true, auto: true },
+    { id: 'material', label: '材料費', multi: true },
+    { id: 'labor', label: '人件費', multi: false },
+    { id: 'overhead', label: '経費（光熱・通信等）', multi: true },
+    { id: 'tax', label: '税金・社会保険', multi: false },
+    { id: 'loan', label: '借入返済', multi: false },
+    { id: 'other_out', label: 'その他支出', multi: false },
+  ],
+};
+
+let cfYear = new Date().getFullYear();
+let cfMonth = new Date().getMonth() + 1;
+let cfData = {};       // {"YYYY-MM": {openingBalance, income:{}, expense:{}, notes}}
+let cfCats = JSON.parse(JSON.stringify(CF_DEFAULT_CATS));
+let cfEditMode = null; // null | 'income' | 'expense'
+
+function cfMonthKey(y, m) { return `${y}-${String(m).padStart(2,'0')}`; }
+function cfDefaultMonth() { return { openingBalance: 0, income: {}, expense: {}, notes: '' }; }
+function cfGetCurrent() { return cfData[cfMonthKey(cfYear, cfMonth)] || cfDefaultMonth(); }
+
+// 現場の支払データから「外注費」の自動エントリ一覧を生成
+function cfAutoSubcontractEntries(year, month) {
+  const entries = [];
+  sites.forEach(site => {
+    (site.rows||[]).forEach(row => {
+      [row.d1, row.d2, row.d3, row.d4].forEach(dt => {
+        if (!dt) return;
+        const d = new Date(dt);
+        if (d.getFullYear() === year && d.getMonth()+1 === month && row.amount > 0) {
+          entries.push({
+            id: 'auto_' + site.id + '_' + row.id + '_' + dt,
+            payer: `${row.vendor || row.type || '未設定'}（${site.name}）`,
+            amount: row.amount,
+            auto: true
+          });
+        }
+      });
+    });
+  });
+  return entries;
+}
+
+// 現場のクライアント入金予定データから「工事売上入金」の自動エントリ一覧を生成
+function cfAutoSalesEntries(year, month) {
+  const entries = [];
+  sites.forEach(site => {
+    (site.incomeRows||[]).forEach(row => {
+      if (!row.date || !(row.amount > 0)) return;
+      const d = new Date(row.date);
+      if (d.getFullYear() === year && d.getMonth()+1 === month) {
+        entries.push({
+          id: 'autoinc_' + site.id + '_' + row.id,
+          payer: `${row.memo || '入金'}（${site.name}）`,
+          amount: row.amount,
+          auto: true
+        });
+      }
+    });
+  });
+  return entries;
+}
+
+// カテゴリIDに応じた自動エントリを取得
+function cfAutoEntriesFor(catId, year, month) {
+  if (catId === 'subcontract') return cfAutoSubcontractEntries(year, month);
+  if (catId === 'sales') return cfAutoSalesEntries(year, month);
+  return [];
+}
+
+// カテゴリの合計値（multi/単一対応、auto込み）
+function cfCatTotal(cat, valueMap, year, month) {
+  let manual = 0;
+  const v = valueMap?.[cat.id];
+  if (cat.multi) {
+    manual = Array.isArray(v) ? v.reduce((s,e)=>s+(Number(e.amount)||0),0) : 0;
+  } else {
+    manual = Number(v) || 0;
+  }
+  if (cat.auto) {
+    const autoTotal = cfAutoEntriesFor(cat.id, year, month).reduce((s,e)=>s+e.amount,0);
+    return manual + autoTotal;
+  }
+  return manual;
+}
+
+function cfCatEntries(cat, valueMap, year, month) {
+  const manual = (cat.multi && Array.isArray(valueMap?.[cat.id])) ? valueMap[cat.id] : [];
+  if (cat.auto) return [...cfAutoEntriesFor(cat.id, year, month), ...manual];
+  return manual;
+}
+
+function renderCF2() {
+  saveCurrent();
+  document.getElementById('cf2Year').textContent = cfYear + '年';
+  document.getElementById('cf2Month').textContent = cfMonth + '月';
+
+  const cur = cfGetCurrent();
+  const totalIncome = cfCats.income.reduce((s,c)=>s+cfCatTotal(c,cur.income,cfYear,cfMonth), 0);
+  const totalExpense = cfCats.expense.reduce((s,c)=>s+cfCatTotal(c,cur.expense,cfYear,cfMonth), 0);
+  const opening = Number(cur.openingBalance) || 0;
+  const net = totalIncome - totalExpense;
+  const closing = opening + net;
+
+  document.getElementById('cf2Opening').textContent = cfFmt(opening);
+  document.getElementById('cf2Net').textContent = (net>=0?'+':'') + cfFmt(net);
+  document.getElementById('cf2Net').style.color = net >= 0 ? 'var(--green)' : 'var(--red)';
+  document.getElementById('cf2Closing').textContent = cfFmt(closing);
+  document.getElementById('cf2Closing').style.color = closing >= 0 ? 'var(--navy)' : 'var(--red)';
+  document.getElementById('cf2IncomeTotal').textContent = cfFmt(totalIncome);
+  document.getElementById('cf2ExpenseTotal').textContent = cfFmt(totalExpense);
+  document.getElementById('cf2Notes').value = cur.notes || '';
+
+  renderCFSection('income', cur.income);
+  renderCFSection('expense', cur.expense);
+
+  document.getElementById('cf2IncomeEditBtn').textContent = cfEditMode==='income' ? '完了' : '編集';
+  document.getElementById('cf2IncomeEditBtn').className = 'cf2-editbtn' + (cfEditMode==='income' ? ' on' : '');
+  document.getElementById('cf2ExpenseEditBtn').textContent = cfEditMode==='expense' ? '完了' : '編集';
+  document.getElementById('cf2ExpenseEditBtn').className = 'cf2-editbtn' + (cfEditMode==='expense' ? ' on' : '');
+
+  if (cfYearlyVisible) renderCFYearly();
+}
+
+function cfFmt(n) { return '¥' + Math.round(n||0).toLocaleString(); }
+
+function renderCFSection(type, valueMap) {
+  const container = document.getElementById(type === 'income' ? 'cf2IncomeRows' : 'cf2ExpenseRows');
+  const editing = cfEditMode === type;
+  let html = '';
+  cfCats[type].forEach(cat => {
+    const total = cfCatTotal(cat, valueMap, cfYear, cfMonth);
+    const entries = cat.multi ? cfCatEntries(cat, valueMap, cfYear, cfMonth) : null;
+    const hasValue = cat.multi ? (entries && entries.length > 0) : (total !== 0);
+
+    if (editing) {
+      html += `<div class="cf2-rowedit">
+        <span style="font-size:0.85rem;color:var(--text);flex:1;display:flex;align-items:center;gap:6px">
+          ${cat.label}
+          ${cat.multi ? '<span class="cf2-multitag">分割入力</span>' : ''}
+          ${cat.auto ? '<span class="cf2-autotag">現場自動反映</span>' : ''}
+        </span>
+        <div style="display:flex;gap:8px">
+          <button class="cf2-iconbtn" onclick="cfOpenEditLabel('${type}','${cat.id}')">✎</button>
+          ${cat.auto ? '' : `<button class="cf2-iconbtn" style="color:var(--red);border-color:#f5c6c0" onclick="cfOpenDeleteCat('${type}','${cat.id}')">✕</button>`}
+        </div>
+      </div>`;
+    } else {
+      html += `<button class="cf2-row" onclick="${cat.multi ? `cfOpenEntries('${type}','${cat.id}')` : `cfOpenAmount('${type}','${cat.id}')`}">
+        <span class="cf2-rowlabel">${cat.label}
+          ${cat.multi ? '<span class="cf2-multitag">分割入力</span>' : ''}
+          ${cat.auto ? '<span class="cf2-autotag">自動</span>' : ''}
+        </span>
+        <span class="cf2-rowvalue ${hasValue?'':'empty'}">${hasValue ? cfFmt(total) + (cat.multi ? `（${entries.length}件）` : '') : 'タップして入力'}</span>
+      </button>`;
+    }
+  });
+  if (editing) {
+    html += `<button class="cf2-addrow" onclick="cfOpenAddCat('${type}')">＋ 項目を追加</button>`;
+  }
+  container.innerHTML = html;
+}
+
+function cfToggleEdit(type) {
+  cfEditMode = cfEditMode === type ? null : type;
+  renderCF2();
+}
+
+function cfPrevMonth() {
+  saveCFCurrent();
+  if (cfMonth === 1) { cfYear--; cfMonth = 12; } else cfMonth--;
+  renderCF2();
+}
+function cfNextMonth() {
+  saveCFCurrent();
+  if (cfMonth === 12) { cfYear++; cfMonth = 1; } else cfMonth++;
+  renderCF2();
+}
+
+function cfUpdateMonth(patch) {
+  const key = cfMonthKey(cfYear, cfMonth);
+  cfData[key] = { ...cfGetCurrent(), ...patch };
+  saveCurrent();
+  renderCF2();
+}
+function saveCFCurrent() { /* placeholder for future per-keystroke autosave hook */ }
+
+function cfUpdateNotes(v) {
+  const key = cfMonthKey(cfYear, cfMonth);
+  cfData[key] = { ...cfGetCurrent(), notes: v };
+}
+
+function cfCopyPrevClosing() {
+  const pm = cfMonth === 1 ? 12 : cfMonth - 1;
+  const py = cfMonth === 1 ? cfYear - 1 : cfYear;
+  const prev = cfData[cfMonthKey(py, pm)] || cfDefaultMonth();
+  const pI = cfCats.income.reduce((s,c)=>s+cfCatTotal(c,prev.income,py,pm), 0);
+  const pE = cfCats.expense.reduce((s,c)=>s+cfCatTotal(c,prev.expense,py,pm), 0);
+  cfUpdateMonth({ openingBalance: (Number(prev.openingBalance)||0) + pI - pE });
+}
+
+// ---- 年間一覧 ----
+let cfYearlyVisible = false;
+
+function cfToggleYearly() {
+  cfYearlyVisible = !cfYearlyVisible;
+  const card = document.getElementById('cfYearlyCard');
+  const btn = document.getElementById('cfYearlyToggleBtn');
+  card.style.display = cfYearlyVisible ? '' : 'none';
+  btn.textContent = cfYearlyVisible ? '📅 年間一覧を隠す' : '📅 年間一覧を表示';
+  if (cfYearlyVisible) {
+    cfPopulateYearlySelect();
+    renderCFYearly();
+  }
+}
+
+function cfPopulateYearlySelect() {
+  const years = new Set([cfYear]);
+  Object.keys(cfData).forEach(k => years.add(parseInt(k.split('-')[0])));
+  sites.forEach(s => {
+    if (s.startDate) years.add(new Date(s.startDate).getFullYear());
+    if (s.endDate) years.add(new Date(s.endDate).getFullYear());
+  });
+  const sorted = [...years].sort();
+  const sel = document.getElementById('cfYearlySelect');
+  const prev = sel.value || String(cfYear);
+  sel.innerHTML = sorted.map(y => `<option value="${y}" ${String(y)===prev?'selected':''}>${y}年</option>`).join('');
+  if (!sel.value) sel.value = cfYear;
+}
+
+function renderCFYearly() {
+  const year = parseInt(document.getElementById('cfYearlySelect').value) || cfYear;
+  const MONTHS_JP = ['1月','2月','3月','4月','5月','6月','7月','8月','9月','10月','11月','12月'];
+  let html = '';
+  let totIn = 0, totOut = 0, lastClosing = null, firstOpening = null;
+
+  for (let m = 1; m <= 12; m++) {
+    const mo = cfData[cfMonthKey(year, m)] || cfDefaultMonth();
+    const inc = cfCats.income.reduce((s,c)=>s+cfCatTotal(c, mo.income, year, m), 0);
+    const exp = cfCats.expense.reduce((s,c)=>s+cfCatTotal(c, mo.expense, year, m), 0);
+    const opening = Number(mo.openingBalance) || 0;
+    const net = inc - exp;
+    const closing = opening + net;
+    if (firstOpening === null) firstOpening = opening;
+    lastClosing = closing;
+    totIn += inc; totOut += exp;
+
+    const pCls = net >= 0 ? 'pos' : 'neg';
+    html += `<tr>
+      <td style="text-align:center;font-weight:700">${MONTHS_JP[m-1]}</td>
+      <td class="num-cell">${opening !== 0 ? cfFmt(opening) : '—'}</td>
+      <td class="num-cell" style="color:var(--blue)">${inc > 0 ? cfFmt(inc) : '—'}</td>
+      <td class="num-cell" style="color:var(--red)">${exp > 0 ? cfFmt(exp) : '—'}</td>
+      <td class="num-cell ${pCls}">${net !== 0 ? (net>=0?'+':'')+cfFmt(net) : '—'}</td>
+      <td class="num-cell" style="font-weight:700;color:${closing>=0?'var(--navy)':'var(--red)'}">${cfFmt(closing)}</td>
+    </tr>`;
+  }
+  document.getElementById('cfYearlyBody').innerHTML = html;
+
+  const totNet = totIn - totOut;
+  document.getElementById('cfYearlyFoot').innerHTML = `<tr>
+    <td>合計</td>
+    <td>${firstOpening !== null ? cfFmt(firstOpening) : '—'}（年初）</td>
+    <td>${cfFmt(totIn)}</td>
+    <td>${cfFmt(totOut)}</td>
+    <td>${(totNet>=0?'+':'')+cfFmt(totNet)}</td>
+    <td>${lastClosing !== null ? cfFmt(lastClosing) : '—'}（年末）</td>
+  </tr>`;
+}
+
+// ---- モーダル群 ----
+function cfModalOpen(html) {
+  document.getElementById('cf2ModalContent').innerHTML = html;
+  document.getElementById('cf2Modal').style.display = 'flex';
+}
+function cfModalClose() { document.getElementById('cf2Modal').style.display = 'none'; }
+
+function cfOpenAmountModal(kind) {
+  const cur = cfGetCurrent();
+  const val = kind === 'opening' ? cur.openingBalance : 0;
+  cfModalOpen(`
+    <div class="cf2-modal-title">期首残高</div>
+    <div class="cf2-inputwrap"><span class="cf2-yen">¥</span>
+      <input class="cf2-modalinput" id="cf2AmtInput" type="number" inputmode="numeric" value="${val||''}" placeholder="0">
+    </div>
+    <div class="cf2-modalbtns">
+      <button class="cf2-cancelbtn" onclick="cfModalClose()">キャンセル</button>
+      <button class="cf2-savebtn" onclick="cfSaveOpening()">保　存</button>
+    </div>
+  `);
+  setTimeout(()=>document.getElementById('cf2AmtInput')?.focus(), 50);
+}
+function cfSaveOpening() {
+  const v = Number(document.getElementById('cf2AmtInput').value) || 0;
+  cfUpdateMonth({ openingBalance: v });
+  cfModalClose();
+}
+
+function cfOpenAmount(type, catId) {
+  const cur = cfGetCurrent();
+  const cat = cfCats[type].find(c=>c.id===catId);
+  const val = cur[type][catId] || '';
+  cfModalOpen(`
+    <div class="cf2-modal-title">${cat.label}</div>
+    <div class="cf2-inputwrap"><span class="cf2-yen">¥</span>
+      <input class="cf2-modalinput" id="cf2AmtInput" type="number" inputmode="numeric" value="${val}" placeholder="0">
+    </div>
+    <div class="cf2-modalbtns">
+      <button class="cf2-cancelbtn" onclick="cfModalClose()">キャンセル</button>
+      <button class="cf2-savebtn" onclick="cfSaveAmount('${type}','${catId}')">保　存</button>
+    </div>
+  `);
+  setTimeout(()=>document.getElementById('cf2AmtInput')?.focus(), 50);
+}
+function cfSaveAmount(type, catId) {
+  const v = Number(document.getElementById('cf2AmtInput').value) || 0;
+  const cur = cfGetCurrent();
+  cfUpdateMonth({ [type]: { ...cur[type], [catId]: v } });
+  cfModalClose();
+}
+
+function cfOpenEntries(type, catId) {
+  const cat = cfCats[type].find(c=>c.id===catId);
+  const cur = cfGetCurrent();
+  const entries = cfCatEntries(cat, cur[type], cfYear, cfMonth);
+  const total = entries.reduce((s,e)=>s+(Number(e.amount)||0),0);
+  const manualEntries = cat.multi ? (Array.isArray(cur[type][catId]) ? cur[type][catId] : []) : [];
+
+  let rowsHtml = entries.length === 0 ? '<div style="text-align:center;color:#bbb;font-size:0.85rem;padding:20px 0">まだ入力がありません</div>' :
+    entries.map(e => `
+      <div class="cf2-entry ${e.auto?'auto':''}">
+        <div style="flex:1">
+          <div class="cf2-entrypayer">${e.payer || '（内容未入力）'}${e.auto?' <span class="cf2-autotag">自動</span>':''}</div>
+          <div class="cf2-entryamount">${cfFmt(e.amount)}</div>
+        </div>
+        ${e.auto ? '' : `<div style="display:flex;gap:8px">
+          <button class="cf2-iconbtn" onclick="cfEditEntry('${type}','${catId}','${e.id}')">✎</button>
+          <button class="cf2-iconbtn" style="color:var(--red);border-color:#f5c6c0" onclick="cfDeleteEntry('${type}','${catId}','${e.id}')">✕</button>
+        </div>`}
+      </div>
+    `).join('');
+
+  cfModalOpen(`
+    <div class="cf2-modal-title">${cat.label}</div>
+    <div class="cf2-totalrow"><span>合計</span><span style="font-weight:700;font-size:1.05rem;color:var(--green)">${cfFmt(total)}</span></div>
+    <div id="cf2EntriesList">${rowsHtml}</div>
+    <button class="cf2-addrow" onclick="cfOpenEntryForm('${type}','${catId}')" style="margin-top:8px">＋ 追加</button>
+    <button class="cf2-cancelbtn" style="width:100%;margin-top:16px;box-sizing:border-box" onclick="cfModalClose()">閉じる</button>
+  `);
+}
+
+function cfOpenEntryForm(type, catId, entryId) {
+  const cat = cfCats[type].find(c=>c.id===catId);
+  const cur = cfGetCurrent();
+  const manualEntries = Array.isArray(cur[type][catId]) ? cur[type][catId] : [];
+  const editing = entryId ? manualEntries.find(e=>e.id===entryId) : null;
+  cfModalOpen(`
+    <div class="cf2-modal-title">${cat.label}</div>
+    <input class="cf2-labelinput" id="cf2EntryPayer" type="text" placeholder="取引先・内容（例：◯◯建材店）" value="${editing?editing.payer:''}">
+    <div class="cf2-inputwrap"><span class="cf2-yen">¥</span>
+      <input class="cf2-modalinput" id="cf2EntryAmount" type="number" inputmode="numeric" placeholder="0" value="${editing?editing.amount:''}">
+    </div>
+    <div class="cf2-modalbtns">
+      <button class="cf2-cancelbtn" onclick="cfOpenEntries('${type}','${catId}')">キャンセル</button>
+      <button class="cf2-savebtn" onclick="cfSaveEntry('${type}','${catId}','${entryId||''}')">${editing?'更新':'追加'}</button>
+    </div>
+  `);
+  setTimeout(()=>document.getElementById('cf2EntryPayer')?.focus(), 50);
+}
+
+function cfEditEntry(type, catId, entryId) { cfOpenEntryForm(type, catId, entryId); }
+
+function cfSaveEntry(type, catId, entryId) {
+  const payer = document.getElementById('cf2EntryPayer').value.trim();
+  const amount = Number(document.getElementById('cf2EntryAmount').value) || 0;
+  const cur = cfGetCurrent();
+  let list = Array.isArray(cur[type][catId]) ? [...cur[type][catId]] : [];
+  if (entryId) {
+    list = list.map(e => e.id === entryId ? { ...e, payer, amount } : e);
+  } else {
+    list.push({ id: 'm_' + Date.now() + '_' + Math.random().toString(36).slice(2,6), payer, amount });
+  }
+  cfUpdateMonth({ [type]: { ...cur[type], [catId]: list } });
+  cfOpenEntries(type, catId);
+}
+
+function cfDeleteEntry(type, catId, entryId) {
+  const cur = cfGetCurrent();
+  let list = Array.isArray(cur[type][catId]) ? [...cur[type][catId]] : [];
+  list = list.filter(e => e.id !== entryId);
+  cfUpdateMonth({ [type]: { ...cur[type], [catId]: list } });
+  cfOpenEntries(type, catId);
+}
+
+function cfOpenEditLabel(type, catId) {
+  const cat = cfCats[type].find(c=>c.id===catId);
+  cfModalOpen(`
+    <div class="cf2-modal-title">項目を編集</div>
+    <input class="cf2-labelinput" id="cf2CatLabel" type="text" value="${cat.label}">
+    <label class="cf2-checkboxrow">
+      <input type="checkbox" id="cf2CatMulti" ${cat.multi?'checked':''} ${cat.auto?'disabled':''}>
+      <span>案件・取引先ごとに分けて記録する（複数件入力）</span>
+    </label>
+    <div class="cf2-modalbtns" style="margin-top:18px">
+      <button class="cf2-cancelbtn" onclick="cfModalClose()">キャンセル</button>
+      <button class="cf2-savebtn" onclick="cfSaveEditLabel('${type}','${catId}')">保　存</button>
+    </div>
+  `);
+}
+function cfSaveEditLabel(type, catId) {
+  const label = document.getElementById('cf2CatLabel').value.trim();
+  const multi = document.getElementById('cf2CatMulti').checked;
+  if (!label) return;
+  cfCats[type] = cfCats[type].map(c => c.id===catId ? {...c, label, multi} : c);
+  saveCurrent();
+  cfModalClose();
+  renderCF2();
+}
+
+function cfOpenAddCat(type) {
+  cfModalOpen(`
+    <div class="cf2-modal-title">項目を追加</div>
+    <input class="cf2-labelinput" id="cf2CatLabel" type="text" placeholder="例）完工入金" autofocus>
+    <label class="cf2-checkboxrow">
+      <input type="checkbox" id="cf2CatMulti">
+      <span>案件・取引先ごとに分けて記録する（複数件入力）</span>
+    </label>
+    <div class="cf2-modalbtns" style="margin-top:18px">
+      <button class="cf2-cancelbtn" onclick="cfModalClose()">キャンセル</button>
+      <button class="cf2-savebtn" onclick="cfSaveAddCat('${type}')">保　存</button>
+    </div>
+  `);
+}
+function cfSaveAddCat(type) {
+  const label = document.getElementById('cf2CatLabel').value.trim();
+  const multi = document.getElementById('cf2CatMulti').checked;
+  if (!label) return;
+  const id = 'c_' + Date.now();
+  cfCats[type] = [...cfCats[type], { id, label, multi }];
+  saveCurrent();
+  cfModalClose();
+  renderCF2();
+}
+
+function cfOpenDeleteCat(type, catId) {
+  const cat = cfCats[type].find(c=>c.id===catId);
+  cfModalOpen(`
+    <div class="cf2-modal-title">「${cat.label}」を削除しますか？</div>
+    <div style="font-size:0.8rem;color:var(--text-sub);margin-bottom:20px;line-height:1.6">この項目に入力された金額もすべて削除されます。</div>
+    <div class="cf2-modalbtns">
+      <button class="cf2-cancelbtn" onclick="cfModalClose()">キャンセル</button>
+      <button class="cf2-savebtn" style="background:var(--red)" onclick="cfConfirmDeleteCat('${type}','${catId}')">削　除</button>
+    </div>
+  `);
+}
+function cfConfirmDeleteCat(type, catId) {
+  cfCats[type] = cfCats[type].filter(c=>c.id!==catId);
+  Object.keys(cfData).forEach(k => {
+    const m = cfData[k];
+    const { [catId]: _rm, ...rest } = m[type] || {};
+    cfData[k] = { ...m, [type]: rest };
+  });
+  saveCurrent();
+  cfModalClose();
+  renderCF2();
+}
+
+// ---- Excel出力 ----
+function cfExportExcel() {
+  saveCurrent();
+  const months = Object.keys(cfData).sort();
+  if (months.length === 0) { alert('まだ入力されたデータがありません。'); return; }
+
+  const summaryRows = [];
+  const detailRows = [];
+  months.forEach(key => {
+    const [y, m] = key.split('-').map(Number);
+    const mo = cfData[key];
+    const totalIncome = cfCats.income.reduce((s,c)=>s+cfCatTotal(c,mo.income,y,m), 0);
+    const totalExpense = cfCats.expense.reduce((s,c)=>s+cfCatTotal(c,mo.expense,y,m), 0);
+    const closing = (Number(mo.openingBalance)||0) + totalIncome - totalExpense;
+    const row = { '月': key, '期首残高': Number(mo.openingBalance)||0 };
+    cfCats.income.forEach(c => row[`入金:${c.label}`] = cfCatTotal(c, mo.income, y, m));
+    cfCats.expense.forEach(c => row[`出金:${c.label}`] = cfCatTotal(c, mo.expense, y, m));
+    row['入金合計'] = totalIncome; row['出金合計'] = totalExpense; row['期末残高'] = closing; row['メモ'] = mo.notes || '';
+    summaryRows.push(row);
+
+    [['income','入金'],['expense','出金']].forEach(([type,label2]) => {
+      cfCats[type].forEach(c => {
+        cfCatEntries(c, mo[type], y, m).forEach(e => {
+          detailRows.push({ '月': key, '区分': label2, '項目': c.label, '取引先・内容': e.payer||'', '金額': Number(e.amount)||0, '自動反映': e.auto?'○':'' });
+        });
+      });
+    });
+  });
+
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(summaryRows), '月次一覧');
+  if (detailRows.length) XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(detailRows), '取引先別明細');
+  const today = new Date().toISOString().slice(0,10);
+  XLSX.writeFile(wb, `資金繰り表_${today}.xlsx`);
+}
+
+// ===================================================
+// VENDOR (Page4)
+// ===================================================
+function renderVendor() {
+  saveCurrent();
+
+  const search = (document.getElementById('vendorSearch').value || '').toLowerCase();
+  const year = document.getElementById('vendorYearSelect').value;
+  populateYearSelects();
+
+  // Build vendor map
+  const map = {}; // vendorName -> {count, amount, sites:Set, types:Set, rows:[]}
+  sites.forEach(site => {
+    site.rows.forEach(row => {
+      if (!row.vendor && !row.type) return;
+      // year filter on any payment date
+      if (year !== 'all') {
+        const yr = parseInt(year);
+        const inYear = [row.d1,row.d2,row.d3,row.d4].some(dt => dt && new Date(dt).getFullYear() === yr);
+        if (!inYear) return;
+      }
+      const key = row.vendor || '（未入力）';
+      if (!map[key]) map[key] = { count:0, amount:0, sites:new Set(), types:new Set(), rows:[] };
+      map[key].count++;
+      map[key].amount += row.amount || 0;
+      if (site.name) map[key].sites.add(site.name);
+      if (row.type) map[key].types.add(row.type);
+      map[key].rows.push({ siteName: site.name, type: row.type, amount: row.amount, d1: row.d1, d2: row.d2 });
+    });
+  });
+
+  let html = '';
+  let totalAmt = 0;
+  const filtered = Object.entries(map)
+    .filter(([k]) => !search || k.toLowerCase().includes(search) || [...map[k].types].join().toLowerCase().includes(search))
+    .sort((a,b) => b[1].amount - a[1].amount);
+
+  filtered.forEach(([vendor, v]) => {
+    totalAmt += v.amount;
+    html += `<tr style="cursor:pointer" onclick="showVendorDetail('${esc(vendor)}')" title="クリックで明細表示">
+      <td style="font-weight:700;color:var(--blue)">${vendor}</td>
+      <td style="text-align:center">${v.count}</td>
+      <td class="num-cell" style="font-weight:700">${v.amount.toLocaleString()}</td>
+      <td style="text-align:center">${v.sites.size}</td>
+      <td style="font-size:0.78rem;color:var(--text-sub)">${[...v.types].slice(0,4).join(' / ')}</td>
+    </tr>`;
+  });
+  document.getElementById('vendorBody').innerHTML = html || '<tr><td colspan="5" style="text-align:center;color:var(--text-sub);padding:20px">データがありません</td></tr>';
+  document.getElementById('vendorFoot').innerHTML = `<tr style="background:var(--navy-mid);color:#fff;font-weight:700">
+    <td>合計 (${filtered.length}業者)</td>
+    <td style="text-align:center">${filtered.reduce((a,[,v])=>a+v.count,0)}</td>
+    <td style="text-align:right;padding-right:10px">${totalAmt.toLocaleString()}</td>
+    <td></td><td></td>
+  </tr>`;
+
+  // Store for detail lookup
+  window._vendorMap = map;
+}
+
+function showVendorDetail(vendor) {
+  const v = window._vendorMap?.[vendor];
+  if (!v) return;
+  document.getElementById('vendorDetailCard').style.display = '';
+  document.getElementById('vendorDetailTitle').textContent = vendor + ' — 発注明細';
+  let html = v.rows.map(r => `<tr>
+    <td>${r.siteName||'—'}</td>
+    <td>${r.type||'—'}</td>
+    <td class="num-cell">${r.amount ? Number(r.amount).toLocaleString() : '—'}</td>
+    <td style="text-align:center">${r.d1||'—'}</td>
+    <td style="text-align:center">${r.d2||'—'}</td>
+  </tr>`).join('');
+  document.getElementById('vendorDetailBody').innerHTML = html;
+  document.getElementById('vendorDetailCard').scrollIntoView({behavior:'smooth', block:'start'});
+}
+
+// ===================================================
+// YEAR SELECTS
+// ===================================================
+function populateYearSelects() {
+  const years = new Set();
+  const cur = new Date().getFullYear();
+  years.add(cur); years.add(cur-1); years.add(cur+1);
+  sites.forEach(s => {
+    if (s.startDate) years.add(new Date(s.startDate).getFullYear());
+    if (s.endDate) years.add(new Date(s.endDate).getFullYear());
+    s.rows.forEach(r => {
+      [r.d1,r.d2,r.d3,r.d4].forEach(dt => { if(dt) years.add(new Date(dt).getFullYear()); });
+    });
+  });
+  const sorted = [...years].sort();
+  const curYr = document.getElementById('yearSelect').value || cur;
+
+  ['yearSelect'].forEach(id => {
+    const el = document.getElementById(id);
+    const prev = el.value;
+    el.innerHTML = sorted.map(y => `<option value="${y}" ${y==prev?'selected':''}>${y}年</option>`).join('');
+    if (!el.value) el.value = cur;
+  });
+
+  const vs = document.getElementById('vendorYearSelect');
+  const prevVs = vs.value;
+  vs.innerHTML = `<option value="all">全期間</option>` + sorted.map(y => `<option value="${y}" ${y==prevVs?'selected':''}>${y}年</option>`).join('');
+}
+
+// ===================================================
+// CSV EXPORTS
+// ===================================================
+function exportCSV() {
+  saveCurrent();
+  const site = getCurrentSite();
+  if (!site) return;
+  let csv = '\uFEFF現場名,' + site.name + '\n契約金額（税別）,' + (site.contractEx||0) + '\n\n';
+  csv += 'No.,工種名,業者名,発注金額,支払日①,支払日②,支払日③,支払日④\n';
+  site.rows.forEach((r,i) => csv += [i+1,r.type,r.vendor,r.amount,r.d1,r.d2,r.d3,r.d4].join(',')+'\n');
+  dlCSV(csv, site.name + '_収支表.csv');
+}
+function exportMonthlyCSV() {
+  const year = document.getElementById('yearSelect').value;
+  const MONTHS_JP = ['1月','2月','3月','4月','5月','6月','7月','8月','9月','10月','11月','12月'];
+  let csv = '\uFEFF' + year + '年 月別集計\n月,契約金額合計,発注支払合計,粗利益額,粗利益率\n';
+  document.querySelectorAll('#monthlyBody tr').forEach((tr,i) => {
+    const cells = tr.querySelectorAll('td');
+    csv += MONTHS_JP[i]+','+[...cells].slice(1).map(c=>c.textContent.replace(/,/g,'')).join(',') + '\n';
+  });
+  dlCSV(csv, year+'年_月別集計.csv');
+}
+function exportVendorCSV() {
+  let csv = '\uFEFF業者別集計\n業者名,発注件数,発注金額合計,関連現場数,主な工種\n';
+  document.querySelectorAll('#vendorBody tr').forEach(tr => {
+    const cells = tr.querySelectorAll('td');
+    csv += [...cells].map(c=>c.textContent.replace(/,/g,'')).join(',') + '\n';
+  });
+  dlCSV(csv, '業者別集計.csv');
+}
+function dlCSV(csv, filename) {
+  const blob = new Blob([csv], {type:'text/csv;charset=utf-8;'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  a.click();
+}
+
+// ===================================================
+// UTILS
+// ===================================================
+function fmtNum(input) {
+  const raw = input.value.replace(/[^0-9]/g,'');
+  input.value = raw ? Number(raw).toLocaleString() : '';
+}
+function parseNum(str) { return parseInt((str||'').toString().replace(/,/g,''),10)||0; }
+function esc(s) { return (s||'').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
+
+// ===================================================
+// SAVE / LOAD — localStorage保存 + JSONファイルバックアップ
+// ===================================================
+const STORAGE_KEY = 'genba_mgr_v2';
+
+function setSaveStatus(msg, ok) {
+  const el = document.getElementById('saveStatus');
+  el.textContent = msg;
+  el.style.display = msg ? 'block' : 'none';
+  el.style.color = ok ? '#2ecc71' : 'rgba(255,255,255,0.6)';
+}
+
+// ---- 保存（ブラウザに即時保存） ----
+function doSave() {
+  saveCurrent();
+  try {
+    const payload = JSON.stringify({ sites, siteIdCounter, rowIdCounter, currentSiteId, cfData, cfCats });
+    localStorage.setItem(STORAGE_KEY, payload);
+    const btn = document.getElementById('btnSave');
+    btn.textContent = '✅ 保存しました';
+    btn.classList.add('saved');
+    const now = new Date();
+    const ts = `${now.getMonth()+1}/${now.getDate()} ${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+    setSaveStatus(`最終保存: ${ts}`, true);
+    setTimeout(() => { btn.textContent = '💾 保存'; btn.classList.remove('saved'); }, 1800);
+  } catch(e) {
+    alert('保存に失敗しました: ' + e.message);
+  }
+}
+
+// ---- 読み込みモーダル ----
+function openLoadModal() {
+  renderSavedList();
+  document.getElementById('loadModal').style.display = 'flex';
+}
+function closeLoadModal() {
+  document.getElementById('loadModal').style.display = 'none';
+}
+
+function renderSavedList() {
+  const el = document.getElementById('savedSiteList');
+  if (!sites.length) {
+    el.innerHTML = '<p style="font-size:0.83rem;color:#9ab;padding:8px 0">まだ現場がありません</p>';
+    return;
+  }
+  el.innerHTML = sites.map(s => {
+    const order = s.rows ? s.rows.reduce((a,r)=>a+(r.amount||0),0) : 0;
+    const profit = s.contractEx > 0 ? s.contractEx - order : null;
+    const rate = (s.contractEx > 0 && profit !== null) ? (profit/s.contractEx*100).toFixed(1) : null;
+    const active = s.id === currentSiteId;
+    return `<div onclick="switchAndClose(${s.id})"
+      style="display:flex;align-items:center;justify-content:space-between;
+      padding:12px 14px;margin-bottom:8px;border-radius:10px;cursor:pointer;
+      background:${active?'#0f2744':'#f7fafd'};border:2px solid ${active?'#e8a020':'#eef'};
+      transition:all 0.15s">
+      <div>
+        <div style="font-weight:700;font-size:0.88rem;color:${active?'#fff':'#1a2840'}">${s.name||'（未入力）'}</div>
+        <div style="font-size:0.72rem;color:${active?'rgba(255,255,255,0.6)':'#9ab'};margin-top:2px">
+          ${s.contractEx ? '¥'+Number(s.contractEx).toLocaleString() : '—'} 
+          ${rate ? '｜粗利 '+rate+'%' : ''}
+        </div>
+      </div>
+      <span style="font-size:0.78rem;background:${active?'#e8a020':'#1d6fa4'};color:${active?'#0f2744':'#fff'};
+        padding:4px 12px;border-radius:6px;font-weight:700">${active?'表示中':'選択'}</span>
+    </div>`;
+  }).join('');
+
+  // バックアップボタン追加
+  el.innerHTML += `<button onclick="downloadBackup()"
+    style="width:100%;margin-top:4px;background:#f0f4f8;color:#5a7089;border:1px dashed #ccd9e8;
+    border-radius:8px;padding:10px;font-family:inherit;font-size:0.8rem;font-weight:700;cursor:pointer">
+    ⬇️ 全データをJSONでバックアップ
+  </button>`;
+}
+
+function switchAndClose(id) {
+  saveCurrent();
+  currentSiteId = id;
+  refreshSiteSelector();
+  loadSiteToForm(getCurrentSite());
+  closeLoadModal();
+}
+
+// ---- JSONファイルでバックアップ・復元 ----
+function downloadBackup() {
+  saveCurrent();
+  const data = JSON.stringify({ sites, siteIdCounter, rowIdCounter, currentSiteId, cfData, cfCats }, null, 2);
+  const blob = new Blob([data], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  const d = new Date();
+  a.download = `現場管理_${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}.json`;
+  a.click();
+}
+
+function loadFromFile(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    try {
+      const data = JSON.parse(ev.target.result);
+      // 全データ形式
+      if (data.sites) {
+        sites = data.sites;
+        siteIdCounter = data.siteIdCounter || sites.length;
+        rowIdCounter = data.rowIdCounter || 0;
+        currentSiteId = data.currentSiteId || sites[0]?.id;
+        if (data.cfData) cfData = data.cfData;
+        if (data.cfCats) cfCats = data.cfCats;
+      // 単一現場形式
+      } else if (data.name) {
+        data.id = data.id || (++siteIdCounter);
+        const idx = sites.findIndex(s => s.name === data.name);
+        if (idx >= 0) sites[idx] = data; else sites.push(data);
+        currentSiteId = data.id;
+      } else {
+        throw new Error('対応していない形式です');
+      }
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ sites, siteIdCounter, rowIdCounter, currentSiteId, cfData, cfCats }));
+      closeLoadModal();
+      refreshSiteSelector();
+      loadSiteToForm(getCurrentSite() || sites[0]);
+      populateYearSelects();
+      setSaveStatus('読み込み完了 ✅', true);
+      setTimeout(() => setSaveStatus('', false), 3000);
+    } catch(err) {
+      alert('読み込みに失敗しました: ' + err.message);
+    }
+  };
+  reader.readAsText(file);
+}
+
+// localStorage からデータ復元
+function loadData() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('genba_mgr_v1');
+    if (!raw) return false;
+    const data = JSON.parse(raw);
+    sites = data.sites || [];
+    siteIdCounter = data.siteIdCounter || sites.length;
+    rowIdCounter = data.rowIdCounter || 0;
+    currentSiteId = data.currentSiteId || (sites[0]?.id);
+    if (data.cfData) cfData = data.cfData;
+    if (data.cfCats) cfCats = data.cfCats;
+    return sites.length > 0;
+  } catch(e) { return false; }
+}
+
+
+
+// ===================================================
+// INIT
+// ===================================================
+function init() {
+  // 保存データがあれば復元、なければサンプルデータ
+  if (loadData()) {
+    refreshSiteSelector();
+    const site = getCurrentSite() || sites[0];
+    if (site) { currentSiteId = site.id; loadSiteToForm(site); }
+    populateYearSelects();
+    // 最終保存時刻を表示
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        document.getElementById('saveStatus').style.display = 'block';
+        document.getElementById('saveStatus').textContent = '保存データを復元しました';
+      }
+    } catch(e) {}
+    return;
+  }
+
+  // --- サンプルデータ ---
+  const s1 = newSite('山村邸リノベーション');
+  s1.contractEx = 7000000;
+  s1.startDate = '2025-10-01';
+  s1.endDate = '2025-12-31';
+  s1.memo = '担当：田中';
+  s1.rows = [
+    {id:1,type:'解体',vendor:'原口工業',amount:300000,d1:'2025-10-10',d2:'',d3:'',d4:''},
+    {id:2,type:'電気設備',vendor:'永井電業社',amount:300000,d1:'2025-11-10',d2:'',d3:'',d4:''},
+    {id:3,type:'照明器具',vendor:'永井電業社',amount:100000,d1:'2025-11-10',d2:'',d3:'',d4:''},
+    {id:4,type:'給排水設備',vendor:'森川',amount:300000,d1:'2025-11-15',d2:'',d3:'',d4:''},
+    {id:5,type:'ガス設備',vendor:'西部ガス',amount:75000,d1:'2025-11-20',d2:'',d3:'',d4:''},
+    {id:6,type:'大工',vendor:'成新工務店',amount:500000,d1:'2025-11-10',d2:'2025-12-10',d3:'',d4:''},
+    {id:7,type:'内装工事',vendor:'tsukuru工房',amount:220000,d1:'2025-12-10',d2:'',d3:'',d4:''},
+    {id:8,type:'塗装',vendor:'FPS',amount:150000,d1:'2025-12-15',d2:'',d3:'',d4:''},
+    {id:9,type:'住設機器',vendor:'大原商店',amount:1100000,d1:'2025-11-10',d2:'',d3:'',d4:''},
+    {id:10,type:'造作材',vendor:'大原商店',amount:750000,d1:'2025-12-10',d2:'',d3:'',d4:''},
+    {id:11,type:'産廃',vendor:'坂本工業',amount:60000,d1:'2025-12-20',d2:'',d3:'',d4:''},
+    {id:12,type:'空調設備工事',vendor:'八尋',amount:80000,d1:'2025-12-10',d2:'',d3:'',d4:''},
+    {id:13,type:'板金',vendor:'下野板金',amount:30000,d1:'2025-12-15',d2:'',d3:'',d4:''},
+    {id:14,type:'経費・予備費',vendor:'',amount:240000,d1:'',d2:'',d3:'',d4:''},
+  ];
+  s1.incomeRows = [
+    {id:1,date:'2025-10-05',amount:2310000,memo:'着手金'},
+    {id:2,date:'2025-12-31',amount:5390000,memo:'完工金'},
+  ];
+
+  const s2 = newSite('田中様新築工事');
+  s2.contractEx = 12000000;
+  s2.startDate = '2025-11-01';
+  s2.endDate = '2026-03-31';
+  s2.memo = '担当：鈴木';
+  s2.rows = [
+    {id:20,type:'基礎工事',vendor:'山下建設',amount:1200000,d1:'2025-11-15',d2:'',d3:'',d4:''},
+    {id:21,type:'大工',vendor:'成新工務店',amount:2000000,d1:'2025-12-10',d2:'2026-01-10',d3:'2026-02-10',d4:''},
+    {id:22,type:'電気設備',vendor:'永井電業社',amount:600000,d1:'2026-01-15',d2:'',d3:'',d4:''},
+    {id:23,type:'給排水設備',vendor:'森川',amount:800000,d1:'2026-01-20',d2:'',d3:'',d4:''},
+    {id:24,type:'内装',vendor:'ムライ',amount:900000,d1:'2026-02-15',d2:'',d3:'',d4:''},
+    {id:25,type:'住設機器',vendor:'大原商店',amount:1800000,d1:'2026-02-10',d2:'',d3:'',d4:''},
+    {id:26,type:'外構',vendor:'グリーン造園',amount:600000,d1:'2026-03-10',d2:'',d3:'',d4:''},
+  ];
+  s2.incomeRows = [
+    {id:1,date:'2025-11-05',amount:4000000,memo:'着手金'},
+    {id:2,date:'2026-01-31',amount:4000000,memo:'中間金'},
+    {id:3,date:'2026-03-31',amount:5200000,memo:'完工金'},
+  ];
+
+  sites = [s1, s2];
+  siteIdCounter = 2;
+  currentSiteId = s1.id;
+
+  refreshSiteSelector();
+  loadSiteToForm(s1);
+  populateYearSelects();
+}
+
+init();
+</script>
+
+<!-- Service Worker (オフライン対応) -->
+<script>
+if ('serviceWorker' in navigator) {
+  const swCode = `
+const CACHE = 'genba-mgr-v1';
+const ASSETS = ['./', './index.html'];
+self.addEventListener('install', e => {
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting()));
+});
+self.addEventListener('activate', e => {
+  e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k=>k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()));
+});
+self.addEventListener('fetch', e => {
+  e.respondWith(caches.match(e.request).then(r => r || fetch(e.request).catch(()=>caches.match('./'))));
+});`;
+  const swBlob = new Blob([swCode], {type:'text/javascript'});
+  navigator.serviceWorker.register(URL.createObjectURL(swBlob)).catch(()=>{});
+}
+
+// ホーム画面追加バナー（Android Chrome）
+let _deferredPrompt;
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  _deferredPrompt = e;
+  const bar = document.getElementById('installBar');
+  if (bar) bar.style.display = 'flex';
+});
+function installPWA() {
+  if (!_deferredPrompt) return;
+  _deferredPrompt.prompt();
+  _deferredPrompt.userChoice.then(() => {
+    _deferredPrompt = null;
+    const bar = document.getElementById('installBar');
+    if (bar) bar.style.display = 'none';
+  });
+}
+window.addEventListener('appinstalled', () => {
+  const bar = document.getElementById('installBar');
+  if (bar) bar.style.display = 'none';
+});
+</script>
+</body>
+</html>
