@@ -1,0 +1,659 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>GENBA MGR｜現場の収支・資金繰りが、これ一つで見える化</title>
+<meta name="description" content="現場ごとの収支入力から、月間・年間集計、資金繰り表、業者別集計まで。工務店・建設業の「どんぶり勘定」をなくす、ブラウザだけで使える現場管理ツール。">
+
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='36' fill='%230f2744'/%3E%3Ctext x='96' y='128' font-size='110' text-anchor='middle' fill='%23e8a020'%3E%F0%9F%8F%97%3C/text%3E%3C/svg%3E">
+
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&family=Bebas+Neue&display=swap" rel="stylesheet">
+
+<style>
+:root {
+  --navy: #0f2744;
+  --navy-mid: #1a3a5c;
+  --blue: #1d6fa4;
+  --blue-light: #2d8ecf;
+  --accent: #e8a020;
+  --accent-light: #f5c360;
+  --bg: #eef2f7;
+  --surface: #ffffff;
+  --row-alt: #f7fafd;
+  --border: #ccd9e8;
+  --text: #1a2840;
+  --text-sub: #5a7089;
+  --green: #1e7a4a;
+  --green-bg: #eaf5ef;
+  --red: #c0392b;
+  --red-bg: #fdecea;
+  --shadow: 0 4px 24px rgba(15,39,68,0.10);
+  --shadow-lg: 0 20px 60px rgba(15,39,68,0.22);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body {
+  font-family: 'Noto Sans JP', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  line-height: 1.7;
+  -webkit-font-smoothing: antialiased;
+}
+img, svg { display: block; max-width: 100%; }
+a { color: inherit; text-decoration: none; }
+.wrap { max-width: 1080px; margin: 0 auto; padding: 0 20px; }
+.font-display { font-family: 'Bebas Neue', sans-serif; letter-spacing: 0.06em; }
+section { padding: 76px 0; }
+@media (max-width: 640px) { section { padding: 52px 0; } }
+
+/* ===== NAV ===== */
+.site-nav {
+  position: sticky; top: 0; z-index: 200;
+  background: rgba(15,39,68,0.96);
+  backdrop-filter: blur(6px);
+  box-shadow: 0 2px 12px rgba(0,0,0,0.2);
+}
+.site-nav .wrap { display: flex; align-items: center; height: 64px; gap: 20px; }
+.brand { display: flex; align-items: center; gap: 8px; font-family: 'Bebas Neue', sans-serif; font-size: 1.35rem; color: var(--accent); letter-spacing: 0.14em; white-space: nowrap; }
+.brand-icon { font-size: 1.3rem; }
+.nav-links { display: flex; gap: 28px; margin-left: auto; }
+.nav-links a { font-size: 0.85rem; font-weight: 700; color: rgba(255,255,255,0.72); transition: color 0.15s; }
+.nav-links a:hover { color: #fff; }
+.nav-cta {
+  background: var(--accent); color: var(--navy); font-weight: 900; font-size: 0.82rem;
+  padding: 10px 18px; border-radius: 8px; white-space: nowrap; box-shadow: 0 4px 14px rgba(232,160,32,0.35);
+  transition: transform 0.15s, box-shadow 0.15s;
+}
+.nav-cta:hover { transform: translateY(-1px); box-shadow: 0 6px 18px rgba(232,160,32,0.45); }
+@media (max-width: 760px) { .nav-links { display: none; } }
+
+/* ===== HERO ===== */
+.hero {
+  background: radial-gradient(1100px 520px at 15% -10%, #1a3a5c 0%, var(--navy) 55%, #081729 100%);
+  color: #fff;
+  padding: 64px 0 90px;
+  position: relative;
+  overflow: hidden;
+}
+.hero::after {
+  content: ""; position: absolute; inset: 0;
+  background: radial-gradient(600px 300px at 90% 10%, rgba(232,160,32,0.16), transparent 70%);
+  pointer-events: none;
+}
+.hero .wrap { display: grid; grid-template-columns: 1.05fr 0.95fr; gap: 48px; align-items: center; position: relative; z-index: 1; }
+@media (max-width: 900px) { .hero .wrap { grid-template-columns: 1fr; } }
+
+.eyebrow {
+  display: inline-flex; align-items: center; gap: 8px;
+  background: rgba(232,160,32,0.14); border: 1px solid rgba(232,160,32,0.4);
+  color: var(--accent-light); font-size: 0.75rem; font-weight: 700; letter-spacing: 0.06em;
+  padding: 6px 14px; border-radius: 999px; margin-bottom: 20px;
+}
+.hero h1 {
+  font-size: clamp(1.9rem, 4.2vw, 2.7rem);
+  font-weight: 900; line-height: 1.45; letter-spacing: 0.01em; margin-bottom: 18px;
+}
+.hero h1 .hl { color: var(--accent-light); }
+.hero p.lead { font-size: 1.02rem; color: rgba(255,255,255,0.78); max-width: 46ch; margin-bottom: 30px; }
+.hero-ctas { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 26px; }
+
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  padding: 15px 26px; border-radius: 10px; font-weight: 900; font-size: 0.95rem;
+  cursor: pointer; border: none; transition: transform 0.15s, box-shadow 0.15s, background 0.15s;
+  white-space: nowrap;
+}
+.btn-primary { background: var(--accent); color: var(--navy); box-shadow: 0 8px 24px rgba(232,160,32,0.35); }
+.btn-primary:hover { transform: translateY(-2px); box-shadow: 0 12px 30px rgba(232,160,32,0.45); }
+.btn-ghost { background: rgba(255,255,255,0.08); color: #fff; border: 1px solid rgba(255,255,255,0.35); }
+.btn-ghost:hover { background: rgba(255,255,255,0.16); }
+.btn-dark { background: var(--navy); color: #fff; }
+.btn-dark:hover { background: var(--navy-mid); }
+.btn-block { width: 100%; }
+
+.hero-trust { display: flex; gap: 18px; flex-wrap: wrap; font-size: 0.78rem; color: rgba(255,255,255,0.6); }
+.hero-trust span { display: flex; align-items: center; gap: 6px; }
+
+/* ---- mockup ---- */
+.mockup { position: relative; }
+.mockup-card {
+  background: var(--surface); border-radius: 14px; box-shadow: var(--shadow-lg);
+  overflow: hidden; transform: rotate(-1.2deg);
+}
+.mockup-topbar { background: var(--navy); padding: 12px 16px; display: flex; align-items: center; gap: 8px; }
+.mockup-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
+.mockup-topbar span { color: #fff; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.06em; }
+.mockup-body { padding: 16px; }
+.mockup-kpis { display: grid; grid-template-columns: repeat(3,1fr); gap: 8px; margin-bottom: 14px; }
+.mockup-kpi { background: var(--row-alt); border: 1px solid var(--border); border-radius: 8px; padding: 10px 8px; text-align: center; }
+.mockup-kpi .l { font-size: 0.6rem; color: var(--text-sub); font-weight: 700; margin-bottom: 4px; }
+.mockup-kpi .v { font-family: 'Bebas Neue', sans-serif; font-size: 1.15rem; letter-spacing: 0.03em; }
+.mockup-rows { display: flex; flex-direction: column; gap: 6px; }
+.mockup-row { display: flex; align-items: center; justify-content: space-between; background: var(--row-alt); border-radius: 6px; padding: 8px 10px; font-size: 0.72rem; }
+.mockup-row b { font-size: 0.74rem; }
+.mockup-pill { font-size: 0.62rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; }
+.mockup-float {
+  position: absolute; background: var(--surface); border-radius: 12px; box-shadow: var(--shadow-lg);
+  padding: 12px 16px; font-size: 0.78rem;
+}
+.mockup-float.a { top: -22px; right: -14px; transform: rotate(3deg); }
+.mockup-float.a .v { font-family: 'Bebas Neue', sans-serif; font-size: 1.5rem; color: var(--green); }
+.mockup-float.b { bottom: -20px; left: -18px; transform: rotate(-2deg); display: flex; align-items: center; gap: 8px; }
+@media (max-width: 480px) { .mockup-float { display: none; } }
+
+/* ===== SECTION HEADERS ===== */
+.sec-head { text-align: center; max-width: 640px; margin: 0 auto 48px; }
+.sec-eyebrow { font-size: 0.78rem; font-weight: 900; color: var(--blue); letter-spacing: 0.12em; margin-bottom: 10px; }
+.sec-head h2 { font-size: clamp(1.5rem, 3vw, 2rem); font-weight: 900; color: var(--navy); margin-bottom: 12px; }
+.sec-head p { color: var(--text-sub); font-size: 0.95rem; }
+
+/* ===== PROBLEM ===== */
+.problem { background: var(--surface); }
+.problem-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+@media (max-width: 900px) { .problem-grid { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 520px) { .problem-grid { grid-template-columns: 1fr; } }
+.problem-card {
+  background: var(--red-bg); border: 1px solid #f4cfc9; border-radius: 12px; padding: 22px 18px;
+}
+.problem-card .ic { font-size: 1.5rem; margin-bottom: 10px; }
+.problem-card h3 { font-size: 0.92rem; color: var(--red); margin-bottom: 6px; font-weight: 900; }
+.problem-card p { font-size: 0.82rem; color: var(--text-sub); }
+.problem-arrow { text-align: center; margin: 34px 0 0; color: var(--text-sub); font-size: 0.85rem; font-weight: 700; }
+
+/* ===== FEATURES ===== */
+.features { background: var(--bg); }
+.feature-row {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 44px; align-items: center;
+  padding: 40px 0; border-bottom: 1px solid var(--border);
+}
+.feature-row:last-child { border-bottom: none; }
+.feature-row.rev .feature-text { order: 2; }
+.feature-row.rev .feature-visual { order: 1; }
+@media (max-width: 860px) {
+  .feature-row, .feature-row.rev { grid-template-columns: 1fr; }
+  .feature-row.rev .feature-text, .feature-row.rev .feature-visual { order: initial; }
+}
+.feature-tag {
+  display: inline-flex; align-items: center; gap: 6px; font-size: 0.72rem; font-weight: 900;
+  color: var(--blue); background: #e5f1fa; border-radius: 999px; padding: 5px 12px; margin-bottom: 14px;
+}
+.feature-text h3 { font-size: 1.35rem; color: var(--navy); font-weight: 900; margin-bottom: 12px; }
+.feature-text p { color: var(--text-sub); font-size: 0.92rem; margin-bottom: 16px; }
+.feature-list { list-style: none; display: flex; flex-direction: column; gap: 8px; }
+.feature-list li { display: flex; gap: 8px; font-size: 0.86rem; color: var(--text); }
+.feature-list li::before { content: "✓"; color: var(--green); font-weight: 900; flex-shrink: 0; }
+
+.fcard { background: var(--surface); border-radius: 14px; box-shadow: var(--shadow); overflow: hidden; border: 1px solid var(--border); }
+.fcard .card-header { background: var(--navy); padding: 12px 16px; display: flex; align-items: center; gap: 10px; }
+.fcard .card-header .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); flex-shrink: 0; }
+.fcard .card-header span { color: #fff; font-size: 0.78rem; font-weight: 700; letter-spacing: 0.04em; }
+.fcard .card-body { padding: 16px; }
+
+.tbl { width: 100%; border-collapse: collapse; font-size: 0.72rem; }
+.tbl th { background: var(--row-alt); color: var(--text-sub); font-weight: 700; padding: 7px 8px; text-align: left; border-bottom: 1px solid var(--border); }
+.tbl td { padding: 7px 8px; border-bottom: 1px solid #eef2f7; color: var(--text); }
+.tbl tr:last-child td { border-bottom: none; }
+.num { text-align: right; font-variant-numeric: tabular-nums; }
+.tag-good { color: var(--green); font-weight: 700; }
+.tag-bad { color: var(--red); font-weight: 700; }
+
+.kpi-strip { display: grid; grid-template-columns: repeat(3,1fr); gap: 10px; }
+.kpi-box { background: var(--row-alt); border: 1px solid var(--border); border-radius: 10px; padding: 12px; text-align: center; }
+.kpi-box .l { font-size: 0.64rem; color: var(--text-sub); font-weight: 700; margin-bottom: 4px; }
+.kpi-box .v { font-family: 'Bebas Neue', sans-serif; font-size: 1.3rem; letter-spacing: 0.02em; }
+
+.cf-balance { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-bottom: 14px; }
+.cf-balance .b { text-align: center; }
+.cf-balance .b .l { font-size: 0.62rem; color: var(--text-sub); font-weight: 700; margin-bottom: 4px; }
+.cf-balance .b .v { font-family: 'Bebas Neue', sans-serif; font-size: 1.15rem; }
+.cf-line { display: flex; justify-content: space-between; align-items: center; padding: 8px 10px; border-radius: 6px; background: var(--row-alt); font-size: 0.76rem; margin-bottom: 6px; }
+
+.vendor-bar-mock { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; font-size: 0.7rem; }
+.vendor-meter { height: 8px; border-radius: 4px; background: var(--blue-light); margin-bottom: 12px; }
+
+/* ===== BENEFITS STRIP ===== */
+.benefits { background: var(--navy); color: #fff; }
+.benefits .wrap { display: grid; grid-template-columns: repeat(4,1fr); gap: 20px; }
+@media (max-width: 860px) { .benefits .wrap { grid-template-columns: repeat(2,1fr); } }
+.benefit { text-align: center; padding: 10px; }
+.benefit .ic { font-size: 1.7rem; margin-bottom: 10px; }
+.benefit h4 { font-size: 0.88rem; font-weight: 900; margin-bottom: 6px; color: var(--accent-light); }
+.benefit p { font-size: 0.78rem; color: rgba(255,255,255,0.65); }
+
+/* ===== HOW IT WORKS ===== */
+.steps { background: var(--surface); }
+.step-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 24px; counter-reset: step; }
+@media (max-width: 760px) { .step-grid { grid-template-columns: 1fr; } }
+.step { position: relative; background: var(--bg); border-radius: 14px; padding: 28px 22px; border: 1px solid var(--border); }
+.step-num {
+  width: 36px; height: 36px; border-radius: 50%; background: var(--navy); color: var(--accent);
+  display: flex; align-items: center; justify-content: center; font-family: 'Bebas Neue', sans-serif;
+  font-size: 1.1rem; margin-bottom: 16px;
+}
+.step h3 { font-size: 1rem; font-weight: 900; color: var(--navy); margin-bottom: 8px; }
+.step p { font-size: 0.84rem; color: var(--text-sub); }
+
+/* ===== PRICING / CTA ===== */
+.pricing { background: linear-gradient(160deg, #0f2744, #16345a); color: #fff; }
+.price-card {
+  max-width: 460px; margin: 0 auto; background: rgba(255,255,255,0.06);
+  border: 1px solid rgba(255,255,255,0.16); border-radius: 18px; padding: 36px 32px; text-align: center;
+  backdrop-filter: blur(4px);
+}
+.price-badge {
+  display: inline-block; background: var(--accent); color: var(--navy); font-weight: 900; font-size: 0.72rem;
+  padding: 5px 14px; border-radius: 999px; margin-bottom: 18px; letter-spacing: 0.04em;
+}
+.price-card h3 { font-size: 1.3rem; font-weight: 900; margin-bottom: 8px; }
+.price-card .sub { color: rgba(255,255,255,0.65); font-size: 0.85rem; margin-bottom: 22px; }
+.price-list { list-style: none; text-align: left; display: flex; flex-direction: column; gap: 10px; margin-bottom: 26px; }
+.price-list li { display: flex; gap: 8px; font-size: 0.86rem; }
+.price-list li::before { content: "✓"; color: var(--accent-light); font-weight: 900; }
+.price-note { font-size: 0.74rem; color: rgba(255,255,255,0.5); margin-top: 16px; }
+
+/* ===== FAQ ===== */
+.faq { background: var(--bg); }
+.faq-list { max-width: 760px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
+.faq-item { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+.faq-item summary {
+  cursor: pointer; padding: 18px 20px; font-weight: 700; font-size: 0.92rem; color: var(--navy);
+  list-style: none; display: flex; justify-content: space-between; align-items: center; gap: 12px;
+}
+.faq-item summary::-webkit-details-marker { display: none; }
+.faq-item summary::after { content: "+"; font-size: 1.3rem; color: var(--blue); font-weight: 400; flex-shrink: 0; }
+.faq-item[open] summary::after { content: "−"; }
+.faq-item .a { padding: 0 20px 18px; color: var(--text-sub); font-size: 0.85rem; }
+
+/* ===== FINAL CTA ===== */
+.final-cta { background: var(--surface); text-align: center; }
+.final-cta h2 { font-size: clamp(1.4rem, 3vw, 1.9rem); font-weight: 900; color: var(--navy); margin-bottom: 14px; }
+.final-cta p { color: var(--text-sub); margin-bottom: 30px; }
+.final-cta .btn { min-width: 260px; }
+
+/* ===== FOOTER ===== */
+footer { background: #081729; color: rgba(255,255,255,0.5); padding: 32px 0; font-size: 0.78rem; }
+footer .wrap { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
+footer a { color: rgba(255,255,255,0.65); }
+footer a:hover { color: #fff; }
+
+/* sticky mobile CTA */
+.mobile-cta {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 300;
+  background: var(--surface); border-top: 1px solid var(--border);
+  padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
+  box-shadow: 0 -6px 20px rgba(0,0,0,0.12);
+  display: none;
+}
+@media (max-width: 760px) { .mobile-cta { display: block; } body { padding-bottom: 74px; } }
+</style>
+</head>
+<body>
+
+<!-- TODO(販売導線): 実際の申込み導線（決済リンク／申込フォーム／LINE公式アカウント等）が決まったら
+     class="cta-primary" が付いた各 <a href="#cta"> の href を、その導線のURLに差し替えてください。
+     現在は #cta（ページ内の最終CTAセクション）へのスクロールのみのプレースホルダーです。 -->
+
+<nav class="site-nav">
+  <div class="wrap">
+    <a href="#top" class="brand"><span class="brand-icon">🏗</span>GENBA MGR</a>
+    <div class="nav-links">
+      <a href="#problem">お悩み</a>
+      <a href="#features">機能</a>
+      <a href="#steps">使い方</a>
+      <a href="#faq">よくある質問</a>
+    </div>
+    <a href="#cta" class="nav-cta cta-primary">早期アクセスに申し込む</a>
+  </div>
+</nav>
+
+<!-- ===== HERO ===== -->
+<header class="hero" id="top">
+  <div class="wrap">
+    <div class="hero-copy">
+      <div class="eyebrow">🏗 建設業・工務店のための現場管理ツール</div>
+      <h1>現場の収支も、資金繰りも、<br>もう<span class="hl">Excelで迷子</span>にならない。</h1>
+      <p class="lead">
+        現場ごとの発注・支払入力から、月間・年間集計、資金繰り表、業者別集計まで。
+        ブラウザだけで完結する、建設業のための「どんぶり勘定卒業」ツールです。
+      </p>
+      <div class="hero-ctas">
+        <a href="#cta" class="btn btn-primary cta-primary">早期アクセスに申し込む</a>
+        <a href="#features" class="btn btn-ghost">3分でわかる機能紹介 ↓</a>
+      </div>
+      <div class="hero-trust">
+        <span>🔒 データはブラウザ内・自分の手元に保存</span>
+        <span>📱 スマホでもホーム画面から即起動</span>
+        <span>⬇ CSV / Excel 出力対応</span>
+      </div>
+    </div>
+
+    <div class="mockup">
+      <div class="mockup-card">
+        <div class="mockup-topbar"><div class="mockup-dot"></div><span>現場収支入力｜山村邸リノベーション</span></div>
+        <div class="mockup-body">
+          <div class="mockup-kpis">
+            <div class="mockup-kpi"><div class="l">契約金額</div><div class="v" style="color:var(--navy)">¥8.4M</div></div>
+            <div class="mockup-kpi"><div class="l">粗利益額</div><div class="v" style="color:var(--green)">¥1.6M</div></div>
+            <div class="mockup-kpi"><div class="l">粗利益率</div><div class="v" style="color:var(--green)">19.3%</div></div>
+          </div>
+          <div class="mockup-rows">
+            <div class="mockup-row"><b>電気工事｜〇〇電設</b><span class="mockup-pill" style="background:var(--green-bg);color:var(--green)">支払済</span></div>
+            <div class="mockup-row"><b>配管工事｜△△設備</b><span class="mockup-pill" style="background:#fbf3dd;color:#B8860B">予定</span></div>
+            <div class="mockup-row"><b>内装仕上げ｜□□工業</b><span class="mockup-pill" style="background:#fbf3dd;color:#B8860B">予定</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="mockup-float a">
+        <div style="color:var(--text-sub);font-size:0.66rem;font-weight:700">期末残高</div>
+        <div class="v">¥3.2M</div>
+      </div>
+      <div class="mockup-float b">
+        <span style="font-size:1.3rem">🏢</span>
+        <div>
+          <div style="font-weight:900;font-size:0.72rem;color:var(--navy)">業者別集計</div>
+          <div style="font-size:0.66rem;color:var(--text-sub)">発注額を自動で見える化</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<!-- ===== PROBLEM ===== -->
+<section class="problem" id="problem">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="sec-eyebrow">SUCH A HASSLE</div>
+      <h2>こんな「現場あるある」、ありませんか？</h2>
+      <p>現場が増えるほど、収支・資金繰りの管理はどんどん煩雑になっていきます。</p>
+    </div>
+    <div class="problem-grid">
+      <div class="problem-card">
+        <div class="ic">📊</div>
+        <h3>現場ごとの儲けがわからない</h3>
+        <p>契約金額と発注額をExcelで別々に管理していて、結局いくら儲かったのか月末まで見えない。</p>
+      </div>
+      <div class="problem-card">
+        <div class="ic">😵</div>
+        <h3>月末の集計作業がつらい</h3>
+        <p>複数の現場のシートを一つずつ開いて手計算。転記ミスもよく起きる。</p>
+      </div>
+      <div class="problem-card">
+        <div class="ic">💸</div>
+        <h3>資金繰りが読めず不安</h3>
+        <p>支払いが重なるタイミングが見えず、月末に「今月大丈夫か」と冷や汗をかく。</p>
+      </div>
+      <div class="problem-card">
+        <div class="ic">🏢</div>
+        <h3>業者ごとの発注額が不明</h3>
+        <p>どの業者にいくら発注しているか把握できておらず、価格交渉の材料もない。</p>
+      </div>
+    </div>
+    <div class="problem-arrow">↓ その悩み、GENBA MGR の4つの機能でまとめて解決します ↓</div>
+  </div>
+</section>
+
+<!-- ===== FEATURES ===== -->
+<section class="features" id="features">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="sec-eyebrow">FEATURES</div>
+      <h2>現場管理に必要な4つの機能を、これ一つで</h2>
+      <p>複雑な会計ソフトは不要。建設業の現場管理に必要な機能だけを、シンプルにまとめました。</p>
+    </div>
+
+    <!-- 1 -->
+    <div class="feature-row">
+      <div class="feature-text">
+        <div class="feature-tag">📋 現場収支入力</div>
+        <h3>現場ごとに、工種・発注・支払を一元管理</h3>
+        <p>現場を追加して、工種名・業者名・発注金額・支払日を入力するだけ。契約金額に対する粗利益額・粗利益率をリアルタイムで自動計算します。</p>
+        <ul class="feature-list">
+          <li>現場ごとに工種・発注明細を何行でも登録</li>
+          <li>クライアントからの入金予定も同じ画面で管理</li>
+          <li>粗利益額・粗利益率を自動計算してKPI表示</li>
+        </ul>
+      </div>
+      <div class="feature-visual">
+        <div class="fcard">
+          <div class="card-header"><div class="dot"></div><span>工種・発注明細</span></div>
+          <div class="card-body">
+            <table class="tbl">
+              <thead><tr><th>工種名</th><th>業者名</th><th class="num">発注金額</th></tr></thead>
+              <tbody>
+                <tr><td>電気工事</td><td>〇〇電設</td><td class="num">1,240,000</td></tr>
+                <tr><td>配管工事</td><td>△△設備</td><td class="num">860,000</td></tr>
+                <tr><td>内装仕上げ</td><td>□□工業</td><td class="num">2,150,000</td></tr>
+              </tbody>
+            </table>
+            <div style="height:12px"></div>
+            <div class="kpi-strip">
+              <div class="kpi-box"><div class="l">発注合計</div><div class="v" style="color:var(--navy)">6.8M</div></div>
+              <div class="kpi-box"><div class="l">粗利益額</div><div class="v" style="color:var(--green)">1.6M</div></div>
+              <div class="kpi-box"><div class="l">粗利益率</div><div class="v" style="color:var(--green)">19.3%</div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 2 -->
+    <div class="feature-row rev">
+      <div class="feature-text">
+        <div class="feature-tag">📅 月間・年間集計</div>
+        <h3>全現場を横断して、経営状況を一目で</h3>
+        <p>個別に入力した現場データを、月別・年別に自動集計。今年は何件の現場が動いていて、全体の粗利益率はどれくらいか、経営判断に必要な数字がすぐに見えます。</p>
+        <ul class="feature-list">
+          <li>年間の契約金額合計・発注合計・粗利益率を自動集計</li>
+          <li>月別の推移を表で確認、関連現場数もひと目で把握</li>
+          <li>ワンクリックでCSV出力、そのまま資料に使える</li>
+        </ul>
+      </div>
+      <div class="feature-visual">
+        <div class="fcard">
+          <div class="card-header"><div class="dot"></div><span>月別集計（2026年）</span></div>
+          <div class="card-body">
+            <table class="tbl">
+              <thead><tr><th>月</th><th class="num">契約金額</th><th class="num">発注合計</th><th class="num">粗利益率</th></tr></thead>
+              <tbody>
+                <tr><td>5月</td><td class="num">12.0M</td><td class="num">9.6M</td><td class="num tag-good">20.0%</td></tr>
+                <tr><td>6月</td><td class="num">8.4M</td><td class="num">6.8M</td><td class="num tag-good">19.3%</td></tr>
+                <tr><td>7月</td><td class="num">15.2M</td><td class="num">12.9M</td><td class="num tag-bad">15.1%</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3 -->
+    <div class="feature-row">
+      <div class="feature-text">
+        <div class="feature-tag">💴 資金繰り表</div>
+        <h3>入金・出金の見通しを立てて、資金ショートを防ぐ</h3>
+        <p>月別に入金・出金を管理する資金繰り表。外注費は現場の発注データから自動反映されるので、二重入力の手間がありません。期首残高・当月収支・期末残高がひと目でわかります。</p>
+        <ul class="feature-list">
+          <li>外注費（発注支払）は現場データから自動反映</li>
+          <li>期首残高・当月収支・期末残高を自動計算</li>
+          <li>年間一覧表示、前月末残高のワンクリック引き継ぎ</li>
+        </ul>
+      </div>
+      <div class="feature-visual">
+        <div class="fcard">
+          <div class="card-header"><div class="dot"></div><span>資金繰り表｜7月</span></div>
+          <div class="card-body">
+            <div class="cf-balance">
+              <div class="b"><div class="l">期首残高</div><div class="v" style="color:var(--navy)">¥2.1M</div></div>
+              <div class="b"><div class="l">当月収支</div><div class="v" style="color:var(--green)">+¥1.1M</div></div>
+              <div class="b"><div class="l">期末残高</div><div class="v" style="color:var(--navy)">¥3.2M</div></div>
+            </div>
+            <div class="cf-line"><span>入金：〇〇邸 中間金</span><b style="color:var(--green)">+2,400,000</b></div>
+            <div class="cf-line"><span>出金：外注費（現場データ反映）</span><b style="color:var(--red)">-1,300,000</b></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 4 -->
+    <div class="feature-row rev">
+      <div class="feature-text">
+        <div class="feature-tag">🏢 業者別集計</div>
+        <h3>業者ごとの発注額が見えると、交渉力が変わる</h3>
+        <p>業者名・工種名で絞り込みながら、業者ごとの発注件数・発注金額合計・関連現場数を自動集計。年間でどの業者にどれだけ発注しているかが一覧でわかり、与信管理や価格交渉にも活用できます。</p>
+        <ul class="feature-list">
+          <li>業者名・工種名でリアルタイム検索</li>
+          <li>発注件数・金額・関連現場数・主な工種を自動集計</li>
+          <li>業者別の明細（現場・工種・支払日）まで掘り下げ可能</li>
+        </ul>
+      </div>
+      <div class="feature-visual">
+        <div class="fcard">
+          <div class="card-header"><div class="dot"></div><span>業者別発注サマリー</span></div>
+          <div class="card-body">
+            <div class="vendor-bar-mock"><span>〇〇電設</span><span>¥4.2M</span></div>
+            <div class="vendor-meter" style="width:82%"></div>
+            <div class="vendor-bar-mock"><span>△△設備</span><span>¥3.1M</span></div>
+            <div class="vendor-meter" style="width:60%;background:var(--accent)"></div>
+            <div class="vendor-bar-mock"><span>□□工業</span><span>¥2.0M</span></div>
+            <div class="vendor-meter" style="width:38%;background:var(--green)"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== BENEFITS ===== -->
+<section class="benefits">
+  <div class="wrap">
+    <div class="benefit">
+      <div class="ic">📱</div>
+      <h4>インストール不要</h4>
+      <p>ブラウザで開くだけ。スマホのホーム画面に追加すればアプリのように起動できます。</p>
+    </div>
+    <div class="benefit">
+      <div class="ic">🔒</div>
+      <h4>データは自分の手元に</h4>
+      <p>入力データはブラウザ内に保存。JSONでバックアップ・読み込みもいつでも可能です。</p>
+    </div>
+    <div class="benefit">
+      <div class="ic">⬇</div>
+      <h4>CSV / Excel 出力</h4>
+      <p>収支データも資金繰り表も、そのまま書き出して資料や会計処理に使えます。</p>
+    </div>
+    <div class="benefit">
+      <div class="ic">⚡</div>
+      <h4>設定不要、すぐ使える</h4>
+      <p>難しい初期設定は一切なし。「現場を追加」ボタンから、その場で入力を始められます。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ===== STEPS ===== -->
+<section class="steps" id="steps">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="sec-eyebrow">HOW IT WORKS</div>
+      <h2>使い方は、たったの3ステップ</h2>
+      <p>経理の専門知識は不要。現場のことを入力していくだけで、数字が自動で整います。</p>
+    </div>
+    <div class="step-grid">
+      <div class="step">
+        <div class="step-num">1</div>
+        <h3>現場を追加する</h3>
+        <p>「＋現場を追加」から、現場名・契約金額・着工/完工予定日を入力します。</p>
+      </div>
+      <div class="step">
+        <div class="step-num">2</div>
+        <h3>工種・発注・支払を入力</h3>
+        <p>業者ごとの発注金額と支払日を入力するだけ。粗利益は自動で計算されます。</p>
+      </div>
+      <div class="step">
+        <div class="step-num">3</div>
+        <h3>集計・資金繰りが自動で見える化</h3>
+        <p>月間・年間集計、資金繰り表、業者別集計に、入力した数字が自動反映されます。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== PRICING / CTA ===== -->
+<section class="pricing" id="cta">
+  <div class="wrap">
+    <div class="sec-head" style="color:#fff">
+      <div class="sec-eyebrow" style="color:var(--accent-light)">EARLY ACCESS</div>
+      <h2 style="color:#fff">現在、早期アクセスを受付中です</h2>
+      <p style="color:rgba(255,255,255,0.7)">正式な料金プランは近日公開予定。早期アクセスにお申し込みいただいた方には、最新情報を優先してご案内します。</p>
+    </div>
+    <div class="price-card">
+      <div class="price-badge">🎉 早期アクセス受付中</div>
+      <h3>GENBA MGR 早期アクセス</h3>
+      <div class="sub">工務店・建設業の現場担当者・経営者の方へ</div>
+      <ul class="price-list">
+        <li>4つの主要機能（現場収支・月間年間集計・資金繰り表・業者別集計）</li>
+        <li>スマホ・PCどちらのブラウザでも利用可能</li>
+        <li>CSV / Excel 出力対応</li>
+        <li>早期アクセス登録者には今後の料金・機能アップデートを優先案内</li>
+      </ul>
+      <a href="#" class="btn btn-primary btn-block cta-primary">早期アクセスに申し込む</a>
+      <div class="price-note">※ お申し込み導線は準備中です。ボタンから今しばらくお待ちください。</div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== FAQ ===== -->
+<section class="faq" id="faq">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="sec-eyebrow">FAQ</div>
+      <h2>よくあるご質問</h2>
+    </div>
+    <div class="faq-list">
+      <details class="faq-item">
+        <summary>料金はいくらですか？</summary>
+        <div class="a">現在は早期アクセスの受付段階で、正式な料金プランは準備中です。詳細が決まり次第、早期アクセスにお申し込みいただいた方から優先してご案内します。</div>
+      </details>
+      <details class="faq-item">
+        <summary>入力したデータはどこに保存されますか？</summary>
+        <div class="a">データはお使いのブラウザ内に保存されます。JSON形式でのバックアップ出力・読み込みにも対応しているので、機種変更時などにも引き継ぎができます。</div>
+      </details>
+      <details class="faq-item">
+        <summary>スマートフォンでも使えますか？</summary>
+        <div class="a">はい、スマホ・タブレット・PCのブラウザで利用できます。スマホのホーム画面に追加すると、アプリのように起動できます。</div>
+      </details>
+      <details class="faq-item">
+        <summary>Excelで管理している今のやり方から乗り換えられますか？</summary>
+        <div class="a">現場ごとの工種・発注・支払を入力する形式なので、Excelで管理している内容をそのまま移行しやすい構成になっています。CSV/Excel出力にも対応しています。</div>
+      </details>
+      <details class="faq-item">
+        <summary>複数の現場を同時に管理できますか？</summary>
+        <div class="a">はい。現場は何件でも追加でき、現場を切り替えながら入力できます。月間・年間集計や業者別集計では、登録した全現場のデータが自動で横断集計されます。</div>
+      </details>
+    </div>
+  </div>
+</section>
+
+<!-- ===== FINAL CTA ===== -->
+<section class="final-cta">
+  <div class="wrap">
+    <h2>現場の数字を、どんぶり勘定から卒業させませんか。</h2>
+    <p>早期アクセスにお申し込みいただくと、正式リリースの最新情報をいち早くお届けします。</p>
+    <a href="#" class="btn btn-primary cta-primary">早期アクセスに申し込む</a>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <div>© 2026 GENBA MGR</div>
+    <div><a href="index.html">アプリを開く →</a></div>
+  </div>
+</footer>
+
+<!-- モバイル固定CTA -->
+<div class="mobile-cta">
+  <a href="#" class="btn btn-primary btn-block cta-primary">早期アクセスに申し込む</a>
+</div>
+
+</body>
+</html>
