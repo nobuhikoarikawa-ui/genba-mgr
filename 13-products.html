@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>有川伸彦 建設・不動産DX 13プロダクト全体体系図</title>
+    <style>
+        /* ==========================================================================
+           1. 外部読み込み100%ゼロ・スマホのフリーズを絶対防ぐプレーンCSS
+           ========================================================================== */
+        body {
+            background-color: #FFFFFF; /* 100%真っ白な背景（バグ回避） */
+            color: #1E293B; /* 視認性の極めて高い濃いグレー文字 */
+            font-family: sans-serif;
+            margin: 0;
+            padding: 0;
+            line-height: 1.4;
+        }
+
+        header {
+            background-color: #F8FAFC;
+            border-bottom: 3px solid #C59B27; /* 真鍮ゴールド */
+            padding: 15px;
+            text-align: center;
+        }
+        .header-title {
+            font-size: 16px;
+            font-weight: bold;
+            margin: 0;
+            color: #1E293B;
+        }
+        .header-sub {
+            font-size: 10px;
+            color: #475569;
+            margin: 2px 0 0 0;
+        }
+
+        /* お金・データの切り替えトグル（極限まで単純なボタン構造） */
+        .mode-container {
+            display: flex;
+            justify-content: center;
+            gap: 8px;
+            margin: 15px auto;
+            max-width: 300px;
+        }
+        .mode-btn {
+            background-color: #E2E8F0;
+            border: 1px solid #CBD5E1;
+            padding: 8px 16px;
+            font-size: 11px;
+            font-weight: bold;
+            border-radius: 20px;
+            cursor: pointer;
+            width: 50%;
+            text-align: center;
+            color: #334155;
+        }
+        .mode-btn.active-money {
+            background-color: #C59B27;
+            color: #FFFFFF;
+            border-color: #A47E1E;
+        }
+        .mode-btn.active-data {
+            background-color: #2563EB;
+            color: #FFFFFF;
+            border-color: #1D4ED8;
+        }
+
+        /* 縦一列の美しいモバイル用レイアウト */
+        main {
+            max-width: 500px;
+            margin: 0 auto;
+            padding: 0 15px 40px 15px;
+        }
+
+        /* 13プロダクト詳細表示パネル（濃紺に白い文字） */
+        .detail-panel {
+            background-color: #1E293B;
+            color: #FFFFFF;
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 15px;
+            border: 2px solid #C59B27;
+        }
+        .detail-badge {
+            display: inline-block;
+            font-size: 9px;
+            font-weight: bold;
+            background-color: #C59B27;
+            color: #FFFFFF;
+            padding: 2px 6px;
+            border-radius: 3px;
+            margin-bottom: 5px;
+        }
+        .detail-title {
+            font-size: 14px;
+            font-weight: bold;
+            margin: 0 0 8px 0;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+            padding-bottom: 4px;
+        }
+        .detail-desc {
+            font-size: 11px;
+            color: #CBD5E1;
+            margin: 0 0 10px 0;
+        }
+        .detail-box {
+            background-color: rgba(255, 255, 255, 0.05);
+            border-radius: 4px;
+            padding: 6px 8px;
+            margin-bottom: 6px;
+            font-size: 10px;
+        }
+        .detail-box-label {
+            font-weight: bold;
+            color: #94A3B8;
+        }
+        .detail-box-text {
+            color: #F1F5F9;
+            margin: 2px 0 0 0;
+        }
+
+        /* 登場人物カード */
+        .actor-section-title {
+            font-size: 11px;
+            font-weight: bold;
+            color: #64748B;
+            margin: 15px 0 8px 0;
+            border-bottom: 1px solid #E2E8F0;
+            padding-bottom: 4px;
+        }
+        .actor-card {
+            background-color: #FFFFFF;
+            border: 2px solid #E2E8F0;
+            border-radius: 8px;
+            padding: 12px;
+            margin-bottom: 10px;
+        }
+        .actor-card h3 {
+            margin: 0;
+            font-size: 12px;
+            font-weight: bold;
+        }
+        .actor-card p {
+            margin: 2px 0 8px 0;
+            font-size: 10px;
+            color: #64748B;
+        }
+
+        /* フロー帯 */
+        .flow-banner {
+            font-size: 10px;
+            font-weight: bold;
+            padding: 3px 8px;
+            border-radius: 4px;
+            display: inline-block;
+        }
+        .flow-money {
+            background-color: #FFFDF0;
+            color: #A47E1E;
+            border: 1px solid #F5EFCF;
+        }
+        .flow-data {
+            background-color: #EFF6FF;
+            color: #2563EB;
+            border: 1px solid #DBEAFE;
+        }
+
+        /* アプリ切り替えボタン（静的に13個配置してエラーを完全に防止） */
+        .app-btn {
+            background-color: #FFFFFF;
+            border: 1px solid #CBD5E1;
+            border-radius: 6px;
+            padding: 8px 10px;
+            width: 100%;
+            text-align: left;
+            font-size: 11px;
+            font-weight: bold;
+            cursor: pointer;
+            margin-bottom: 5px;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        /* ハイライト状態 */
+        .actor-highlight-money {
+            border-color: #C59B27 !important;
+            background-color: #FFFDF0 !important;
+        }
+        .actor-highlight-data {
+            border-color: #2563EB !important;
+            background-color: #EFF6FF !important;
+        }
+        .actor-dim {
+            opacity: 0.3;
+        }
+        .btn-active-money {
+            border-color: #C59B27 !important;
+            background-color: #FFFDF0 !important;
+            color: #A47E1E !important;
+        }
+        .btn-active-data {
+            border-color: #2563EB !important;
+            background-color: #EFF6FF !important;
+            color: #2563EB !important;
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="header-logo">有</div>
+        <h1 class="header-title">有川 伸彦 — 建設・不動産DX 13の統合エコシステム</h1>
+        <p class="header-sub">登場人物を一本の強固な利益チェーンで繋ぐ、現場主導のConTech</p>
+    </header>
+
+    <!-- お金・データのトグルボタン -->
+    <div class="mode-container">
+        <button onclick="changeMode('money')" id="toggle-money" class="mode-btn active-money">💰 お金の流れ</button>
+        <button onclick="changeMode('data')" id="toggle-data" class="mode-btn">💻 データの流れ</button>
+    </div>
+
+    <main>
+
+        <!-- ================= アプリ詳細パネル ================= -->
+        <div class="detail-panel">
+            <span class="detail-badge" id="detail-badge">APP 01 / 施工DX</span>
+            <h3 class="detail-title" id="detail-title">施主・営業・現場一元管理アプリ</h3>
+            <p class="detail-desc" id="detail-desc">これまで分断されていた「施主」「営業担当」「現場監督」をリアルタイムで接続。進捗報告から仕様変更確認、履歴管理までを一つの画面で完結させ、言った言わないのトラブルを撲滅します。</p>
+
+            <div class="detail-box">
+                <span class="detail-box-label">⚠️ 解決する現場の課題</span>
+                <p class="detail-box-text" id="detail-problem">伝達漏れによる施工ミス、追加工事費用の請求漏れやクレームの発生。</p>
+            </div>
+
+            <div class="detail-box">
+                <span class="detail-box-label" style="color: #C59B27;">💰 経営にもたらす利益（ROI）</span>
+                <p class="detail-box-text" style="color: #FDE047; font-weight: bold;" id="detail-value">施主クレーム率をゼロにし、手戻り施工に伴う数百万規模の無駄コストを削減。</p>
+            </div>
+        </div>
+
+        <!-- ================= 登場人物・アクター ================= -->
+        <div class="actor-section-title">👥 関係者間の連携・フロー表示</div>
+
+        <div id="node-customer" class="actor-card">
+            <h3>🏠 お客様 / 施主</h3>
+            <p>リフォーム・リノベーションの注文主</p>
+            <div id="flow-customer" class="flow-banner flow-money">元請けへ「工事代金」を支払う</div>
+        </div>
+
+        <div id="node-sales" class="actor-card">
+            <h3>💼 不動産会社 / 営業マン</h3>
+            <p>AI完成予想パース等を駆使して、その場で即決成約を勝ち取る営業・仲介部隊</p>
+            <div id="flow-sales" class="flow-banner flow-money">仲介手数料・リノベ契約マージンの獲得</div>
+        </div>
+
+        <div id="node-ceo" class="actor-card">
+            <h3>👑 経営者 / 統括マネージャー（有川様）</h3>
+            <p>1画面の経営コックピットで会社の全原価・売上・資金繰りを監視・決済</p>
+            <div id="flow-ceo" class="flow-banner flow-money">実行予算を割り当て、工事粗利益を会社に残す</div>
+        </div>
+
+        <div id="node-director" class="actor-card">
+            <h3>👷‍♂️ 現場監督 / 現場監理</h3>
+            <p>段取りチェックアプリでエラーをゼロ化。職人への作業指示</p>
+            <div id="flow-director" class="flow-banner flow-money">適正な職人の手配、材料手配、完了検査の実施</div>
+        </div>
+
+        <div id="node-worker" class="actor-card">
+            <h3>🔨 協力業者 / 職人・ひとり親方</h3>
+            <p>LINEから写真と報告を送信するだけで日報作成を完了する施工実務部隊</p>
+            <div id="flow-worker" class="flow-banner flow-money">出面（出勤簿）に連動して月末に自動請求書発行</div>
+        </div>
+
+        <!-- ================= 13のアプリ選択リスト ================= -->
+        <div class="actor-section-title">📁 有川様がゼロから開発した13のアプリ一覧</div>
+
+        <div id="apps-list">
+            <!-- エラーを100%防ぐために、静的なHTMLボタンを配置 -->
+            <button id="btn-app-1" onclick="highlightApp(1)" class="app-btn">
+                <span style="color:#C59B27; font-family:monospace; margin-right:5px; font-weight:bold;">APP 01</span>
+                <span>📱 施主・営業・現場一元管理アプリ</span>
+            </button>
+            <button id="btn-app-2" onclick="highlightApp(2)" class="app-btn">
+                <span style="color:#C59B27; font-family:monospace; margin-right:5px; font-weight:bold;">APP 02</span>
+                <span>👷‍♂️ 現場監督用「段取りエラーゼロ」アプリ</span>
+            </button>
+            <button id="btn-app-3" onclick="highlightApp(3)" class="app-btn">
+                <span style="color:#C59B27; font-family:monospace; margin-right:5px; font-weight:bold;">APP 03</span>
+                <span>📱 専門工種向けLINE日報業務改善アプリ</span>
+            </button>
+            <button id="btn-app-4" onclick="highlightApp(4)" class="app-btn">
+                <span style="color:#C59B27; font-family:monospace; margin-right:5px; font-weight:bold;">APP 04</span>
+                <span>📊 工事別原価・資金繰り経営連動アプリ</span>
+            </button>
+            <button id="btn-app-5" onclick="highlightApp(5)" class="app-btn">
+                <span style="color:#C59B27; font-family:monospace; margin-right:5px; font-weight:bold;">APP 05</span>
+                <span>📝 ひとり親方向け出勤簿・請求書連動アプリ</span>
+            </button>
+            <button id="btn-app-6" onclick="highlightApp(6)" class="app-btn">
+                <span style="color:#C59B27; font-family:monospace; margin-right:5px; font-weight:bold;">APP 06</span>
+                <span>📁 内装工事特化型自動見積作成アプリ</span>
+            </button>
+            <button id="btn-app-7" onclick="highlightApp(7)" class="app-btn">
+                <span style="color:#C59B27; font-family:monospace; margin-right:5px; font-weight:bold;">APP 07</span>
+                <span>📁 補助金シミュレーション連動リフォームLP</span>
+            </button>
+            <button id="btn-app-8" onclick="highlightApp(8)" class="app-btn">
+                <span style="color:#C59B27; font-family:monospace; margin-right:5px; font-weight:bold;">APP 08</span>
+                <span>📁 ホームページ・LP超高速内製制作システム</span>
+            </button>
+            <button id="btn-app-9" onclick="highlightApp(9)" class="app-btn">
+                <span style="color:#C59B27; font-family:monospace; margin-right:5px; font-weight:bold;">APP 09</span>
+                <span>✨ その場インスタントAI完成予想パース提案</span>
+            </button>
+            <button id="btn-app-10" onclick="highlightApp(10)" class="app-btn">
+                <span style="color:#C59B27; font-family:monospace; margin-right:5px; font-weight:bold;">APP 10</span>
+                <span>📁 冷蔵庫スマートレシピ提案AIアプリ</span>
+            </button>
+            <button id="btn-app-11" onclick="highlightApp(11)" class="app-btn">
+                <span style="color:#C59B27; font-family:monospace; margin-right:5px; font-weight:bold;">APP 11</span>
+                <span>☕ 飲食店向けモバイル注文＆スマート会計システム</span>
+            </button>
+            <button id="btn-app-12" onclick="highlightApp(12)" class="app-btn">
+                <span style="color:#C59B27; font-family:monospace; margin-right:5px; font-weight:bold;">APP 12</span>
+                <span>📁 動物占い×MBTIハイブリッド相性・性格診断</span>
+            </button>
+            <button id="btn-app-13" onclick="highlightApp(13)" class="app-btn">
+                <span style="color:#C59B27; font-family:monospace; margin-right:5px; font-weight:bold;">APP 13</span>
+                <span>🎯 10秒ジャスト！ストップウォッチゲーム</span>
+            </button>
+        </div>
+
+    </main>
+
+    <footer>
+        <p>© 2026 Nobuhiko Arikawa. All Rights Reserved.</p>
+        <p style="margin-top: 4px;">Hard × Soft × Digital — 自作アプリによる完全統合エコシステム</p>
+    </footer>
+
+    <!-- 超軽量・バグフリーJSロジック（ブラウザ標準機能のみ） -->
+    <script>
+        const appData = {
+            1: {
+                id: 'APP 01',
+                cat: '施工管理 (ConTech)',
+                title: '施主・営業・現場一元管理アプリ',
+                desc: '施主、営業、現場監督を同じデータベースで同期。仕様変更確認、進捗共有をリアルタイム化し、決定の行き違いを根絶。',
+                problem: '「言った言わない」の指示漏れ、追加請求時の揉め事、施主からの現場クレーム。',
+                value: 'クレームに伴う補修・手戻り施工コスト（年間数百万円規模）を完全に撲滅。',
+                actors: ['node-customer', 'node-sales', 'node-director']
+            },
+            2: {
+                id: 'APP 02',
+                cat: '施工管理 (ConTech)',
+                title: '現場監督用「段取りエラーゼロ」アプリ',
+                desc: '35年の施工管理ノウハウをチェックシステムにアルゴリズム化。指示された段取りをなぞるだけで、手配漏れ・工期遅延を未然防止。',
+                problem: '監督の経験不足による「資材が来ない」「職人の手配が漏れていた」等の施工ストップ。',
+                value: '現場進行を徹底的に均質化。新人監督でもベテラン並みの施工管理が可能になり、工期遅延ロス損害をゼロに。',
+                actors: ['node-ceo', 'node-director']
+            },
+            3: {
+                id: 'APP 03',
+                cat: '施工管理 (ConTech)',
+                title: '専門工種向けLINE日報業務改善アプリ',
+                desc: '職人が使い慣れたLINEから完了報告と現場写真を送るだけ。会社のデータベースに即時自動同期され、日報が最速生成。',
+                problem: '職人のITアレルギーによる日報回収の極端な遅延、管理者が紙の日報をパソコンに入力し直す工数の無駄。',
+                value: '日報回収・データ化にかかる事務作業工数を90%カット。現場の進捗の見える化を極大化。',
+                actors: ['node-director', 'node-worker']
+            },
+            4: {
+                id: 'APP 04',
+                cat: '財務・経営 (ConTech)',
+                title: '工事別原価・資金繰り経営連動アプリ',
+                desc: '各現場の実行予算、売上、材料・外注原価が、会社の全体収支報告や資金繰り表にミリ秒単位で完全自動連動。',
+                problem: 'どんぶり勘定による経営の不確実さ、会社の手元資金のタイムリーな予測不足による黒字倒産リスク。',
+                value: '経営者がいつでも1秒で各工事の利益率と資金繰り状態を把握。粗利率30%以上の確実な維持を支える司令塔。',
+                actors: ['node-ceo', 'node-director']
+            },
+            5: {
+                id: 'APP 05',
+                cat: '事務効率化 (ConTech)',
+                title: 'ひとり親方向け出勤簿・請求書連動アプリ',
+                desc: '下請職人がカレンダー上に稼働現場を記録するだけで、月末にボタン一発で適格請求書（インボイス対応）を出力。',
+                problem: 'ひとり親方の週末の面倒な請求書づくり。元請管理者が請求内容の稼働実績を確認する膨大な手間。',
+                value: '職人に圧倒的に愛されるインフラを無償内製提供。協力職人ネットワークを強固にし、職人不足時代における囲い込みを強化。',
+                actors: ['node-worker', 'node-ceo']
+            },
+            6: {
+                id: 'APP 06',
+                cat: '見積積算 (ConTech)',
+                title: '内装工事特化型自動見積作成アプリ',
+                desc: '寸法と工事方法を入力するだけで、必要な材料費・手間賃・諸経費を自動算出・積算。その場で見積書を出力。',
+                problem: '見積もり算出スピードの遅さによるお客様の熱量の低下。積算精度のばらつきによる、安すぎる見積提出。',
+                value: '見積回答速度を3倍に早め、競合の相見積に最速で競り勝つ成約率向上。新人でも利益の残る見積作成が可能。',
+                actors: ['node-sales', 'node-customer']
+            },
+            7: {
+                id: 'APP 07',
+                cat: '集客・営業 (MarTech)',
+                title: '補助金シミュレーション連動リフォームLP',
+                desc: '「どのリフォーム工事で国からいくら補助金が出るか」を自動算出し、そのままお問い合わせへ直結。',
+                problem: '毎年変わる複雑なリフォーム補助金制度。お客様への対面での説明の手間、見積比較の長期化。',
+                value: '「補助金でお得になる」という最大の訴求を自動化。広告代理店を挟まず、極めて高確率で新規リードを獲得。',
+                actors: ['node-customer', 'node-sales']
+            },
+            8: {
+                id: 'APP 08',
+                cat: 'Webマーケ (MarTech)',
+                title: 'ホームページ・LP超高速内製制作システム',
+                desc: '新しい店舗、自社ブランド、キャンペーンのWebサイトを外部に発注せず、数日以内で自作・ローンチ。',
+                problem: 'Webサイトやランディングページ制作にかかる毎回数十万〜百万円以上のコストと修正タイムロス。',
+                value: '外部のWeb制作コストを完全ゼロ化。新しい事業や集客のテストマーケティングを最速・ノーコストで実行。',
+                actors: ['node-ceo', 'node-customer']
+            },
+            9: {
+                id: 'APP 09',
+                cat: '成約率アップ (MarTech)',
+                title: '内覧時その場インスタントAI完成予想パース提案アプリ',
+                desc: '中古物件の内見時に、営業担当がその場で撮影し「北欧」「レトロ」などのリノベ後完成ビジュアルをAI一瞬生成。',
+                problem: '「古い、暗い」部屋を見た施主の「想像力の限界」による物件購入の躊躇。パース外注にかかる費用と1週間の遅延。',
+                value: '顧客の購買熱が最も高い「内覧時」にリノベ完成イメージを見せ、その場で即決成約に導く破壊的営業兵器。',
+                actors: ['node-customer', 'node-sales']
+            },
+            10: {
+                id: 'APP 10',
+                cat: 'ファン創出 (日常AI)',
+                title: '冷蔵庫スマートレシピ提案AIアプリ',
+                desc: '冷蔵庫にある余り野菜を入力するだけで、AIがその日の美味しい料理レシピを提案。',
+                problem: 'リフォームやリノベの引き渡しが完了した後、お客様（施主）との関係性が途絶えてしまい、次回案件に繋がらない。',
+                value: 'サスティナブルや日常の豊かな暮らしをテーマに、施主のスマホに常駐し愛され続けるファン化ツール。',
+                actors: ['node-customer', 'node-ceo']
+            },
+            11: {
+                id: 'APP 11',
+                cat: '店舗DX (カフェ・飲食)',
+                title: '飲食店向けモバイル注文＆スマート会計システム',
+                desc: '喫茶ドムで稼働。お客様自身のスマホから注文を受け、レジと厨房に即座に同期して自動会計。',
+                problem: '飲食店における注文テイク・レジ支払にかかる人件費。伝票のミスや注文の聞き間違い。',
+                value: '少人数でも滑らかに回る高利益率な飲食店・物販店の運営インフラ。実体験に裏付けられた店舗DXとして外部へも横展開可能。',
+                actors: ['node-customer', 'node-ceo']
+            },
+            12: {
+                id: 'APP 12',
+                cat: '集客 (SNSバイラル)',
+                title: '動物占い×MBTIハイブリッド相性・性格診断',
+                desc: '動物占いとMBTIを融合。高い共有率を誇るエンタメ性格診断で、相性の良い顧客リードを自動判別。',
+                problem: '一般的な広告を打っても、自社のテイストに合わないミスマッチな顧客が多くなり、営業リソースを消費する。',
+                value: '自社のブランドに「共感」する高角度な見込み客を、SNSからの自動バイラル（拡散）で手間なく選別集客。',
+                actors: ['node-customer', 'node-sales']
+            },
+            13: {
+                id: 'APP 13',
+                cat: '技術・開発力証明',
+                title: '10秒ジャスト！ストップウォッチゲーム',
+                desc: '10.00秒ぴったりを狙うゲーム。ミリ秒単位の精確なプログラム制御能力を、指先で触りながら一瞬で納得させます。',
+                problem: '「本当にこれだけのシステムを実用レベルで一人で開発できるのか？」という採用エージェントや企業の疑念。',
+                value: '自らの高いIT実装力と、人を惹きつける画面・ゲームデザイン力を10秒で相手に実感させる、極めて優秀な技術デモ。',
+                actors: ['node-customer', 'node-ceo']
+            }
+        };
+
+        let currentMode = 'money';
+        let activeAppKey = 1;
+
+        function changeMode(mode) {
+            currentMode = mode;
+            const btnMoney = document.getElementById('toggle-money');
+            const btnData = document.getElementById('toggle-data');
+
+            if (mode === 'money') {
+                btnMoney.className = "mode-btn active-money";
+                btnData.className = "mode-btn";
+
+                document.getElementById('flow-customer').innerText = "元請けへ「工事代金」を支払う";
+                document.getElementById('flow-sales').innerText = "仲介手数料・リノベ契約マージンの獲得";
+                document.getElementById('flow-ceo').innerText = "実行予算を割り当て、工事粗利益を会社に残す";
+                document.getElementById('flow-director').innerText = "適正な職人の手配、材料手配、完了検査の実施";
+                document.getElementById('flow-worker').innerText = "出勤簿（出面）に連動して月末に自動請求書発行";
+            } else {
+                btnData.className = "mode-btn active-data";
+                btnMoney.className = "mode-btn";
+
+                document.getElementById('flow-customer').innerText = "要望アンケート・AI用現況写真の送信";
+                document.getElementById('flow-sales').innerText = "その場AIパース生成・現場見積書データの作成";
+                document.getElementById('flow-ceo').innerText = "工事別原価・収支資金繰り経営DBのリアルタイム監視";
+                document.getElementById('flow-director').innerText = "段取りエラーゼロチェックリスト運用・日報承認";
+                document.getElementById('flow-worker').innerText = "LINEから進捗写真と稼働完了日報を1瞬送信";
+            }
+
+            highlightApp(activeAppKey);
+        }
+
+        function highlightApp(key) {
+            activeAppKey = key;
+            const app = appData[key];
+
+            // テキスト書き換え
+            document.getElementById('detail-badge').innerText = `${app.id} / ${app.cat}`;
+            document.getElementById('detail-title').innerText = app.title;
+            document.getElementById('detail-desc').innerText = app.desc;
+            document.getElementById('detail-problem').innerText = app.problem;
+            document.getElementById('detail-value').innerText = app.value;
+
+            // バッジ色
+            const badge = document.getElementById('detail-badge');
+            if (currentMode === 'money') {
+                badge.style.backgroundColor = '#C59B27';
+            } else {
+                badge.style.backgroundColor = '#2563EB';
+            }
+
+            // ボタンアクティブ
+            for (let i = 1; i <= 13; i++) {
+                const btn = document.getElementById(`btn-app-${i}`);
+                btn.className = "app-btn";
+                if (i == key) {
+                    if (currentMode === 'money') {
+                        btn.className = "app-btn btn-active-money";
+                    } else {
+                        btn.className = "app-btn btn-active-data";
+                    }
+                }
+            }
+
+            // カードのハイライト
+            const allNodes = ['customer', 'sales', 'ceo', 'director', 'worker'];
+            allNodes.forEach(nodeKey => {
+                const el = document.getElementById(`node-${nodeKey}`);
+                const flowEl = document.getElementById(`flow-${nodeKey}`);
+
+                if (currentMode === 'money') {
+                    flowEl.className = "flow-banner flow-money";
+                } else {
+                    flowEl.className = "flow-banner flow-data";
+                }
+
+                if (app.actors.includes(`node-${nodeKey}`)) {
+                    if (currentMode === 'money') {
+                        el.className = "actor-card actor-highlight-money";
+                    } else {
+                        el.className = "actor-card actor-highlight-data";
+                    }
+                } else {
+                    el.className = "actor-card actor-dim";
+                }
+            });
+        }
+
+        // 初期ロード時
+        window.onload = function() {
+            changeMode('money');
+        }
+    </script>
+</body>
+</html>
